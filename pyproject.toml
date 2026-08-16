@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cmdo"
+name = "cmdo-terminal"
 dynamic = ["version"]
 description = "A mini Google for the terminal - explain commands, find the right one for a task, and check what is installed. Fully offline."
 readme = "README.md"

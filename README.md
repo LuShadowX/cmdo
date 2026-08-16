@@ -21,13 +21,16 @@ $ cmdo how "join two commands"
 ## Install
 
 ```bash
-pip install cmdo
+pip install cmdo-terminal
 ```
+
+The package is `cmdo-terminal` because `cmdo` was already taken on PyPI. The command
+you type is still `cmdo`.
 
 Or, to keep it isolated from your other Python packages:
 
 ```bash
-pipx install cmdo
+pipx install cmdo-terminal
 ```
 
 Straight from source, without waiting for a release:
@@ -37,7 +40,7 @@ pip install git+https://github.com/LuShadowX/cmdo.git
 ```
 
 There is nothing to configure — the command database ships inside the package.
-To uninstall: `pip uninstall cmdo`.
+To uninstall: `pip uninstall cmdo-terminal`.
 
 ## The three things it does
 
@@ -162,7 +165,7 @@ Colour turns itself off when output is piped, and honours `NO_COLOR`.
 ## How it works
 
 One Python module, one JSON file. `cmdo` is stdlib-only — `json`, `difflib`, `shutil`,
-`subprocess`, `textwrap`. It has zero package dependencies, so `pip install cmdo`
+`subprocess`, `textwrap`. It has zero package dependencies, so `pip install cmdo-terminal`
 downloads nothing but cmdo itself.
 
 `how` scores every entry against your query: an exact keyword phrase is worth 10 points,
