@@ -1,0 +1,2169 @@
+{
+  "version": 1,
+  "commands": [
+    {
+      "name": "|",
+      "category": "operator",
+      "summary": "The pipe. Sends the output of one command straight into the input of the next.",
+      "detail": "A pipe connects two commands so the first one's output never touches the screen or a file - it flows directly into the second command as input. This is the single most important idea in the shell: small tools chained together beat one big tool. You can chain as many as you like, left to right.",
+      "when": "you want to filter, sort, count or transform whatever another command prints.",
+      "examples": [
+        {"cmd": "cat file.txt | grep error", "note": "print the file, keep only lines containing 'error'"},
+        {"cmd": "ps aux | grep node | wc -l", "note": "count running node processes"}
+      ],
+      "keywords": ["pipe", "join two commands", "chain commands", "connect commands", "output into another command", "feed output", "combine commands", "pass output"],
+      "see_also": ["xargs", "tee", "&&"]
+    },
+    {
+      "name": "&&",
+      "category": "operator",
+      "summary": "Run the second command only if the first one succeeded.",
+      "detail": "Commands report success or failure with an exit code. '&&' checks that code and only continues if the previous command worked. This is how you build safe sequences - if the build fails, the deploy never runs.",
+      "when": "two commands must happen in order and the second is pointless if the first failed.",
+      "examples": [
+        {"cmd": "mkdir build && cd build", "note": "only cd in if the directory was actually created"},
+        {"cmd": "npm test && npm run deploy", "note": "deploy only when tests pass"}
+      ],
+      "keywords": ["and", "run two commands", "join two commands", "chain commands", "only if success", "sequence", "if it works then", "one after another"],
+      "see_also": ["||", ";", "|"]
+    },
+    {
+      "name": "||",
+      "category": "operator",
+      "summary": "Run the second command only if the first one failed.",
+      "detail": "The mirror image of '&&'. It is the shell's inline fallback: try this, and if it did not work, do that instead. Often used to print an error message or supply a default.",
+      "when": "you want a fallback action when something fails.",
+      "examples": [
+        {"cmd": "cd /tmp/work || mkdir -p /tmp/work", "note": "create the directory if entering it failed"},
+        {"cmd": "which fd || echo 'fd not installed'", "note": "print a message when the tool is missing"}
+      ],
+      "keywords": ["or", "fallback", "if it fails", "otherwise", "on error", "else"],
+      "see_also": ["&&", ";"]
+    },
+    {
+      "name": ";",
+      "category": "operator",
+      "summary": "Run commands one after another, no matter whether they succeed or fail.",
+      "detail": "A semicolon simply separates commands on one line. Unlike '&&' it does not care about the exit code - everything runs in order regardless.",
+      "when": "you want several unrelated commands on a single line.",
+      "examples": [
+        {"cmd": "date; uptime; whoami", "note": "three independent commands, one line"},
+        {"cmd": "cd /var/log; ls -lh", "note": "runs ls even if the cd failed - use && if that matters"}
+      ],
+      "keywords": ["semicolon", "run multiple commands", "one line", "separate commands", "sequence"],
+      "see_also": ["&&", "||"]
+    },
+    {
+      "name": ">",
+      "category": "operator",
+      "summary": "Redirect output into a file, replacing whatever was there.",
+      "detail": "Instead of printing to the screen, the command's output is written to the file you name. The file is created if missing and truncated to empty first if it already exists - so this destroys the old contents.",
+      "when": "you want to capture output and do not care about the file's previous contents.",
+      "examples": [
+        {"cmd": "ls -la > listing.txt", "note": "save the listing to a file"},
+        {"cmd": "echo 'hello' > greeting.txt", "note": "write a single line, overwriting the file"}
+      ],
+      "keywords": ["redirect", "save output to file", "write to file", "output to file", "overwrite file", "capture output"],
+      "see_also": [">>", "tee", "2>&1"]
+    },
+    {
+      "name": ">>",
+      "category": "operator",
+      "summary": "Redirect output into a file, appending to the end.",
+      "detail": "Same as '>' but keeps what is already in the file and adds the new output at the bottom. This is what you want for logs and for building a file up over several commands.",
+      "when": "you are collecting output over time and must not lose the earlier lines.",
+      "examples": [
+        {"cmd": "date >> deploy.log", "note": "add a timestamp to the end of a log"},
+        {"cmd": "echo 'export PATH=$PATH:~/bin' >> ~/.zshrc", "note": "append a line to your shell config"}
+      ],
+      "keywords": ["append to file", "add to end of file", "redirect append", "log to file", "without overwriting"],
+      "see_also": [">", "tee"]
+    },
+    {
+      "name": "<",
+      "category": "operator",
+      "summary": "Feed a file into a command as its input.",
+      "detail": "The reverse of '>'. The command reads the file as if you had typed its contents on the keyboard. Many tools accept a filename directly, so this matters most for commands that only read standard input.",
+      "when": "a command wants input on stdin and you have it sitting in a file.",
+      "examples": [
+        {"cmd": "sort < names.txt", "note": "sort the lines of a file"},
+        {"cmd": "mysql mydb < schema.sql", "note": "run a SQL file through a client that reads stdin"}
+      ],
+      "keywords": ["input redirect", "read file into command", "stdin from file", "feed file"],
+      "see_also": [">", "|"]
+    },
+    {
+      "name": "2>&1",
+      "category": "operator",
+      "summary": "Merge error messages into the normal output stream.",
+      "detail": "A command writes normal output to stream 1 (stdout) and errors to stream 2 (stderr). By default a pipe or '>' only captures stream 1, so errors still spill onto your screen. '2>&1' says 'send stream 2 wherever stream 1 is going'. Order matters: put it after the redirect.",
+      "when": "you are capturing output to a file or a pipe and want the errors captured too.",
+      "examples": [
+        {"cmd": "make build > build.log 2>&1", "note": "capture both output and errors in one file"},
+        {"cmd": "npm install 2>&1 | grep -i warn", "note": "pipe errors into grep as well"}
+      ],
+      "keywords": ["stderr", "redirect errors", "capture errors", "error output", "combine output and errors", "suppress errors"],
+      "see_also": [">", "2>", "/dev/null"]
+    },
+    {
+      "name": "2>",
+      "category": "operator",
+      "summary": "Redirect only the error messages, leaving normal output alone.",
+      "detail": "Sends stream 2 (stderr) to a file while stdout keeps going to your screen. Pointing it at /dev/null is the standard way to silence noisy warnings without hiding real results.",
+      "when": "a command is spamming errors you do not care about, or you want errors in a separate file.",
+      "examples": [
+        {"cmd": "find / -name '*.conf' 2>/dev/null", "note": "hide the permission-denied noise"},
+        {"cmd": "./script.sh 2> errors.log", "note": "keep errors in their own file"}
+      ],
+      "keywords": ["hide errors", "silence errors", "stderr to file", "suppress warnings", "permission denied noise", "dev null"],
+      "see_also": ["2>&1", "/dev/null"]
+    },
+    {
+      "name": "/dev/null",
+      "category": "operator",
+      "summary": "The system's black hole - anything written to it disappears.",
+      "detail": "A special file that discards everything sent to it and returns nothing when read. Redirecting to /dev/null is the standard way to throw output away when you only care whether a command succeeded.",
+      "when": "you want a command to run silently.",
+      "examples": [
+        {"cmd": "command -v docker > /dev/null && echo installed", "note": "check quietly, only print your own message"},
+        {"cmd": "curl -s example.com > /dev/null 2>&1", "note": "run completely silently"}
+      ],
+      "keywords": ["discard output", "throw away output", "silence", "quiet", "black hole", "no output"],
+      "see_also": ["2>", ">"]
+    },
+    {
+      "name": "&",
+      "category": "operator",
+      "summary": "Run a command in the background so you get your prompt back immediately.",
+      "detail": "Putting '&' at the end of a line starts the command and returns control to you at once. The job keeps running, and the shell prints its job number and process id. Note that it dies when you close the terminal unless you use nohup or disown.",
+      "when": "a command takes a long time and you want to keep working.",
+      "examples": [
+        {"cmd": "npm run dev &", "note": "start a dev server in the background"},
+        {"cmd": "./long-import.sh > import.log 2>&1 &", "note": "background it and keep the output in a file"}
+      ],
+      "keywords": ["background", "run in background", "async", "keep working", "job", "detach"],
+      "see_also": ["jobs", "nohup", "fg", "bg"]
+    },
+    {
+      "name": "$( )",
+      "category": "operator",
+      "summary": "Command substitution - run a command and drop its output into the line you are typing.",
+      "detail": "The shell runs whatever is inside the parentheses first, then replaces the whole $( ) with that command's output. This is how you feed one command's result into another command's arguments, which is different from a pipe (a pipe feeds input, this feeds arguments). Backticks do the same thing but do not nest cleanly - prefer $( ).",
+      "when": "you need a command's output as an argument, a filename, or part of a string.",
+      "examples": [
+        {"cmd": "echo \"Today is $(date +%F)\"", "note": "insert the date into a string"},
+        {"cmd": "kill $(pgrep -f node)", "note": "use one command's output as another's arguments"}
+      ],
+      "keywords": ["command substitution", "output as argument", "inline command", "backticks", "nest commands", "result of a command"],
+      "see_also": ["xargs", "|"]
+    },
+    {
+      "name": "*",
+      "category": "operator",
+      "summary": "Wildcard that matches any number of characters in a filename.",
+      "detail": "The shell expands the pattern into a list of matching filenames before the command ever runs. '*.txt' becomes every text file in the directory. It does not match files starting with a dot, and it does not cross directory boundaries unless you use ** with globstar enabled.",
+      "when": "you want to act on a whole group of files at once.",
+      "examples": [
+        {"cmd": "rm *.tmp", "note": "delete every .tmp file here"},
+        {"cmd": "cp src/*.js backup/", "note": "copy all JavaScript files"}
+      ],
+      "keywords": ["wildcard", "glob", "all files", "pattern match filenames", "star", "match files", "asterisk"],
+      "see_also": ["?", "find", "{}"]
+    },
+    {
+      "name": "?",
+      "category": "operator",
+      "summary": "Wildcard that matches exactly one character in a filename.",
+      "detail": "Narrower than '*'. 'log?.txt' matches log1.txt and logA.txt but not log10.txt. Useful when filenames are numbered or follow a fixed width.",
+      "when": "you need precision that '*' is too loose for.",
+      "examples": [
+        {"cmd": "ls report-?.pdf", "note": "matches report-1.pdf, not report-10.pdf"},
+        {"cmd": "rm temp?.log", "note": "delete single-digit temp logs"}
+      ],
+      "keywords": ["single character wildcard", "question mark", "one character", "glob"],
+      "see_also": ["*", "[]"]
+    },
+    {
+      "name": "~",
+      "category": "operator",
+      "summary": "Shorthand for your home directory.",
+      "detail": "The shell expands '~' to your home path, so '~/Documents' is the same as '/Users/you/Documents'. '~otheruser' expands to that user's home. It only expands at the start of a word, and not inside double quotes in some contexts.",
+      "when": "you want a path relative to home from anywhere on the system.",
+      "examples": [
+        {"cmd": "cd ~/Desktop", "note": "go to the Desktop no matter where you are"},
+        {"cmd": "cp config.json ~/.config/", "note": "copy into a hidden config folder in home"}
+      ],
+      "keywords": ["home directory", "tilde", "home folder", "user directory"],
+      "see_also": ["cd", "pwd"]
+    },
+    {
+      "name": "!!",
+      "category": "operator",
+      "summary": "Repeat the previous command exactly.",
+      "detail": "The shell replaces '!!' with the last command you ran. The classic use is 'sudo !!' the moment a command fails on permissions - it saves retyping the whole line.",
+      "when": "you just ran something and need to run it again, usually with a prefix.",
+      "examples": [
+        {"cmd": "sudo !!", "note": "rerun the last command as root"},
+        {"cmd": "!! | grep error", "note": "rerun it and filter the output"}
+      ],
+      "keywords": ["repeat last command", "previous command", "run again", "bang bang", "history shortcut"],
+      "see_also": ["history", "sudo"]
+    },
+    {
+      "name": "$?",
+      "category": "operator",
+      "summary": "The exit code of the last command - 0 means success, anything else means failure.",
+      "detail": "Every command sets this when it finishes. Scripts test it to decide what to do next. Reading it is a quick way to find out whether something quietly failed.",
+      "when": "you need to check or act on whether the previous command worked.",
+      "examples": [
+        {"cmd": "grep -q error app.log; echo $?", "note": "0 if the pattern was found, 1 if not"},
+        {"cmd": "./build.sh; if [ $? -ne 0 ]; then echo failed; fi", "note": "branch on failure in a script"}
+      ],
+      "keywords": ["exit code", "return code", "status", "did it succeed", "check failure", "error code"],
+      "see_also": ["&&", "||", "test"]
+    },
+    {
+      "name": "{}",
+      "category": "operator",
+      "summary": "Brace expansion - generate several strings from one pattern.",
+      "detail": "The shell expands the braces into every listed alternative before running the command. It also does ranges like {1..10}. This happens purely as text expansion, so the files do not need to exist.",
+      "when": "you want to create or reference several similarly named things at once.",
+      "examples": [
+        {"cmd": "mkdir -p project/{src,test,docs}", "note": "create three directories in one go"},
+        {"cmd": "cp config.json{,.bak}", "note": "quick backup - expands to 'cp config.json config.json.bak'"}
+      ],
+      "keywords": ["brace expansion", "multiple names", "generate names", "ranges", "create several directories"],
+      "see_also": ["*", "seq"]
+    },
+    {
+      "name": "\\",
+      "category": "operator",
+      "summary": "Escape the next character, or continue a command onto the next line.",
+      "detail": "A backslash tells the shell to treat the following character literally instead of as a special symbol - useful for spaces in filenames. At the very end of a line it means 'this command continues below', which keeps long commands readable.",
+      "when": "a filename has spaces, or a command is too long for one line.",
+      "examples": [
+        {"cmd": "cd My\\ Documents", "note": "handle a space in a directory name"},
+        {"cmd": "curl -X POST \\\n  -H 'Content-Type: application/json' \\\n  https://api.example.com", "note": "split a long command across lines"}
+      ],
+      "keywords": ["escape", "backslash", "line continuation", "space in filename", "multiline command"],
+      "see_also": ["'", "echo"]
+    },
+    {
+      "name": "ls",
+      "category": "files",
+      "summary": "List the contents of a directory.",
+      "detail": "With no arguments it shows the visible files in the current directory in columns. The flags are what make it useful: -l for a detailed table with permissions, owner, size and date, -a to include hidden dotfiles, and -h to print sizes as KB/MB instead of raw bytes. Most people end up typing 'ls -lah' by muscle memory.",
+      "examples": [
+        {"cmd": "ls -lah", "note": "everything, detailed, with readable sizes"},
+        {"cmd": "ls -lt | head", "note": "the ten most recently modified files"}
+      ],
+      "keywords": ["list files", "show directory contents", "see files", "what is in this folder", "directory listing", "show hidden files"],
+      "see_also": ["tree", "find", "stat"]
+    },
+    {
+      "name": "cd",
+      "category": "files",
+      "summary": "Change the current working directory.",
+      "detail": "Moves your shell into another directory. 'cd ..' goes up one level, 'cd -' jumps back to the directory you were in before, and 'cd' with no argument takes you home. It is a shell builtin, not a program, because it has to change the state of the shell itself.",
+      "examples": [
+        {"cmd": "cd ../projects/api", "note": "up one level, then down into another path"},
+        {"cmd": "cd -", "note": "toggle back to the previous directory"}
+      ],
+      "keywords": ["change directory", "move to folder", "navigate", "go to directory", "enter folder", "go back"],
+      "see_also": ["pwd", "ls", "~"]
+    },
+    {
+      "name": "pwd",
+      "category": "files",
+      "summary": "Print the full path of the directory you are currently in.",
+      "detail": "Answers 'where am I'. Useful in scripts to record the working directory, and useful to you when a deep path has scrolled off the prompt. 'pwd -P' resolves symlinks and shows the real physical path.",
+      "examples": [
+        {"cmd": "pwd", "note": "print the current directory"},
+        {"cmd": "echo \"Building in $(pwd)\"", "note": "use it inside a message or script"}
+      ],
+      "keywords": ["current directory", "where am i", "working directory", "print path", "what folder"],
+      "see_also": ["cd", "realpath"]
+    },
+    {
+      "name": "mkdir",
+      "category": "files",
+      "summary": "Create a new directory.",
+      "detail": "Makes one or more directories. The important flag is -p, which creates every missing parent along the path and does not complain if the directory already exists - that makes it safe to run repeatedly in scripts.",
+      "examples": [
+        {"cmd": "mkdir -p src/components/ui", "note": "create the whole nested path at once"},
+        {"cmd": "mkdir logs tmp cache", "note": "create three directories in one command"}
+      ],
+      "keywords": ["create directory", "make folder", "new directory", "create nested folders", "mkdir parents"],
+      "see_also": ["rmdir", "touch", "{}"]
+    },
+    {
+      "name": "rm",
+      "category": "files",
+      "summary": "Delete files and directories - permanently, with no trash can.",
+      "detail": "There is no undo. 'rm file' removes a file, 'rm -r dir' removes a directory and everything inside it, and -f forces past prompts and missing files. Get in the habit of running ls on the same pattern first to see exactly what will be deleted.",
+      "when": "you are sure. Consider moving to a temp folder instead when you are not.",
+      "examples": [
+        {"cmd": "rm -rf node_modules", "note": "delete a directory tree without prompting"},
+        {"cmd": "rm -i *.log", "note": "ask before each deletion"}
+      ],
+      "keywords": ["delete file", "remove file", "delete folder", "remove directory", "erase", "get rid of files"],
+      "see_also": ["rmdir", "trash", "find"]
+    },
+    {
+      "name": "rmdir",
+      "category": "files",
+      "summary": "Delete a directory, but only if it is already empty.",
+      "detail": "Safer and far more limited than 'rm -r'. Because it refuses to touch a directory with anything inside it, it is a good way to clean up leftover empty folders without risking real data.",
+      "examples": [
+        {"cmd": "rmdir old-build", "note": "remove an empty directory"},
+        {"cmd": "rmdir -p a/b/c", "note": "remove c, then b, then a, while each is empty"}
+      ],
+      "keywords": ["remove empty directory", "delete empty folder", "rmdir"],
+      "see_also": ["rm", "mkdir"]
+    },
+    {
+      "name": "cp",
+      "category": "files",
+      "summary": "Copy files and directories.",
+      "detail": "The last argument is the destination. Use -r to copy a directory and its contents, -i to be asked before overwriting anything, and -a to preserve permissions and timestamps when you are mirroring a tree. A trailing slash on the destination makes your intent clearer.",
+      "examples": [
+        {"cmd": "cp -r src/ backup/src/", "note": "copy a whole directory tree"},
+        {"cmd": "cp config.json config.json.bak", "note": "make a quick backup of one file"}
+      ],
+      "keywords": ["copy file", "duplicate file", "copy folder", "backup file", "clone directory"],
+      "see_also": ["mv", "rsync", "scp"]
+    },
+    {
+      "name": "mv",
+      "category": "files",
+      "summary": "Move or rename files and directories.",
+      "detail": "Moving and renaming are the same operation - you are changing the path. Within one filesystem it is instant because only the directory entry changes. It silently overwrites the destination, so use -i when you are not certain, or -n to never overwrite.",
+      "examples": [
+        {"cmd": "mv draft.md posts/published.md", "note": "move and rename in one step"},
+        {"cmd": "mv -i *.png images/", "note": "move files, asking before any overwrite"}
+      ],
+      "keywords": ["rename file", "move file", "rename folder", "relocate", "move directory"],
+      "see_also": ["cp", "rename"]
+    },
+    {
+      "name": "touch",
+      "category": "files",
+      "summary": "Create an empty file, or update an existing file's timestamp.",
+      "detail": "If the file does not exist it is created empty; if it does exist only its modified time changes and the contents are untouched. That second behaviour is what build systems watch, so touch is a common way to force a rebuild.",
+      "examples": [
+        {"cmd": "touch .env", "note": "create an empty file"},
+        {"cmd": "touch -t 202401011200 old.txt", "note": "set a specific timestamp"}
+      ],
+      "keywords": ["create empty file", "new file", "update timestamp", "make file", "modify time"],
+      "see_also": ["stat", "mkdir"]
+    },
+    {
+      "name": "ln",
+      "category": "files",
+      "summary": "Create a link - a second name pointing at the same file.",
+      "detail": "Almost always you want 'ln -s' for a symbolic link, which is a small pointer to another path and can cross filesystems and point at directories. Without -s you get a hard link, a genuine second directory entry for the same data. Give the target as an absolute path unless you know you want the link to be relative.",
+      "examples": [
+        {"cmd": "ln -s ~/dotfiles/.zshrc ~/.zshrc", "note": "symlink a config file into place"},
+        {"cmd": "ln -sf /usr/local/bin/node18 /usr/local/bin/node", "note": "repoint an existing symlink"}
+      ],
+      "keywords": ["symlink", "symbolic link", "shortcut", "link file", "alias file", "hard link"],
+      "see_also": ["readlink", "realpath", "ls"]
+    },
+    {
+      "name": "find",
+      "category": "files",
+      "summary": "Search a directory tree for files matching name, type, size, age or almost anything else.",
+      "detail": "The syntax is unusual: you give a starting directory, then a series of tests, and optionally an action. It walks everything below that directory. -name matches filenames (quote the pattern so the shell does not expand it first), -type f or d limits to files or directories, and -exec runs a command on each match.",
+      "when": "you need to locate files by criteria rather than by content - use grep -r for content.",
+      "examples": [
+        {"cmd": "find . -name '*.log' -mtime +7 -delete", "note": "delete log files older than a week"},
+        {"cmd": "find . -type f -size +100M", "note": "find every file bigger than 100MB"}
+      ],
+      "keywords": ["find files", "search for file", "locate file by name", "search directory tree", "find by size", "find old files", "delete old files", "files older than", "find large files", "where is my file"],
+      "see_also": ["locate", "grep", "fd", "xargs"]
+    },
+    {
+      "name": "tree",
+      "category": "files",
+      "summary": "Show a directory and everything under it as an indented tree.",
+      "detail": "A far more readable picture of a project's shape than repeated ls calls. -L limits how deep it goes, -a includes hidden files, and -I skips patterns like node_modules that would otherwise drown the output.",
+      "examples": [
+        {"cmd": "tree -L 2", "note": "two levels deep only"},
+        {"cmd": "tree -I 'node_modules|.git'", "note": "skip the noisy directories"}
+      ],
+      "keywords": ["directory tree", "folder structure", "visualize directories", "project structure", "nested listing"],
+      "see_also": ["ls", "find", "du"]
+    },
+    {
+      "name": "file",
+      "category": "files",
+      "summary": "Identify what kind of file something actually is, regardless of its extension.",
+      "detail": "It inspects the contents rather than trusting the name, so it can tell you that a .txt is really a JPEG or that a binary is an ARM executable. A quick sanity check before you try to open something unknown.",
+      "examples": [
+        {"cmd": "file mystery.dat", "note": "identify an unknown file"},
+        {"cmd": "file *", "note": "identify everything in the directory"}
+      ],
+      "keywords": ["file type", "what kind of file", "identify file", "detect format", "is it binary"],
+      "see_also": ["stat", "strings", "xxd"]
+    },
+    {
+      "name": "stat",
+      "category": "files",
+      "summary": "Show a file's full metadata - size, permissions, owner, and all its timestamps.",
+      "detail": "Goes well beyond 'ls -l': you get access, modify and change times to the second, the inode number, link count and the exact permission bits. Note that the flags differ between macOS (BSD) and Linux (GNU).",
+      "examples": [
+        {"cmd": "stat report.pdf", "note": "full metadata for one file"},
+        {"cmd": "stat -f '%Sm %N' *.txt", "note": "macOS: print modification time and name"}
+      ],
+      "keywords": ["file info", "file metadata", "file size", "permissions", "modified time", "inode"],
+      "see_also": ["ls", "file", "du"]
+    },
+    {
+      "name": "du",
+      "category": "disk",
+      "summary": "Show how much disk space files and directories are using.",
+      "detail": "It adds up the sizes of everything below a path. On its own the output is overwhelming, so the standard incantation is 'du -sh *' - summarise each item in the current directory in human-readable units. Sort the result to find what is eating your disk.",
+      "examples": [
+        {"cmd": "du -sh *", "note": "size of each item in this directory"},
+        {"cmd": "du -sh * | sort -rh | head -10", "note": "the ten biggest offenders"}
+      ],
+      "keywords": ["disk usage", "folder size", "how big is this directory", "what is using space", "size of files"],
+      "see_also": ["df", "ls", "find"]
+    },
+    {
+      "name": "df",
+      "category": "disk",
+      "summary": "Show free and used space on your mounted filesystems.",
+      "detail": "Where du measures files, df measures whole disks. 'df -h' gives readable sizes and is usually all you need to answer 'am I about to run out of space'. The Capacity column is the one to watch.",
+      "examples": [
+        {"cmd": "df -h", "note": "free space on every mounted volume"},
+        {"cmd": "df -h .", "note": "free space on the disk holding this directory"}
+      ],
+      "keywords": ["free disk space", "how much space left", "disk full", "filesystem usage", "storage available"],
+      "see_also": ["du", "mount"]
+    },
+    {
+      "name": "chmod",
+      "category": "files",
+      "summary": "Change who can read, write or execute a file.",
+      "detail": "Permissions come in three groups - owner, group, others - each with read (4), write (2) and execute (1). Add the numbers to get the familiar three digits: 755 means owner can do everything and everyone else can read and run it, 644 means owner writes and everyone reads. The letter form like 'u+x' is easier when you only want to change one bit.",
+      "when": "a script says 'permission denied' - it usually just needs +x.",
+      "examples": [
+        {"cmd": "chmod +x deploy.sh", "note": "make a script runnable"},
+        {"cmd": "chmod 600 ~/.ssh/id_rsa", "note": "lock a private key to owner-only"}
+      ],
+      "keywords": ["permissions", "make executable", "permission denied", "chmod 755", "file access", "read write execute"],
+      "see_also": ["chown", "ls", "umask"]
+    },
+    {
+      "name": "chown",
+      "category": "files",
+      "summary": "Change which user and group owns a file.",
+      "detail": "Written as 'chown user:group path'. You normally need sudo, since handing your files to someone else is a privileged act. -R applies it through a whole directory tree, which is the usual fix after copying files as root.",
+      "examples": [
+        {"cmd": "sudo chown -R $(whoami) /usr/local/lib/node_modules", "note": "take ownership of a directory tree"},
+        {"cmd": "sudo chown www-data:www-data /var/www/site", "note": "hand a directory to a service account"}
+      ],
+      "keywords": ["change owner", "file ownership", "chown recursive", "permission denied owner", "change group"],
+      "see_also": ["chmod", "ls", "sudo"]
+    },
+    {
+      "name": "realpath",
+      "category": "files",
+      "summary": "Print the absolute path of a file, resolving symlinks along the way.",
+      "detail": "Turns something relative and messy like '../../bin/./tool' into one clean absolute path, following every symlink to the real location. Invaluable in scripts that must not depend on where they were started from.",
+      "examples": [
+        {"cmd": "realpath ./config/../data", "note": "clean up a relative path"},
+        {"cmd": "realpath $(which python3)", "note": "find where a symlinked binary really lives"}
+      ],
+      "keywords": ["absolute path", "resolve symlink", "full path", "canonical path", "where does this link point"],
+      "see_also": ["readlink", "pwd", "which"]
+    },
+    {
+      "name": "basename",
+      "category": "files",
+      "summary": "Strip a path down to just the filename.",
+      "detail": "Takes '/var/log/system.log' and prints 'system.log'. Give it a suffix as a second argument and it strips that too, which is the standard way to turn a filename into a base name inside a loop.",
+      "examples": [
+        {"cmd": "basename /etc/nginx/nginx.conf", "note": "prints nginx.conf"},
+        {"cmd": "basename report.tar.gz .tar.gz", "note": "prints report"}
+      ],
+      "keywords": ["filename from path", "strip directory", "just the file name", "remove extension"],
+      "see_also": ["dirname", "realpath"]
+    },
+    {
+      "name": "dirname",
+      "category": "files",
+      "summary": "Strip a path down to just the directory part.",
+      "detail": "The counterpart to basename: '/var/log/system.log' becomes '/var/log'. The classic use is finding the directory a script lives in so it can locate its own files.",
+      "examples": [
+        {"cmd": "dirname /usr/local/bin/cmdo", "note": "prints /usr/local/bin"},
+        {"cmd": "cd \"$(dirname \"$0\")\"", "note": "move a script into its own directory"}
+      ],
+      "keywords": ["directory from path", "parent directory", "strip filename", "folder of a file"],
+      "see_also": ["basename", "realpath"]
+    },
+    {
+      "name": "open",
+      "category": "system",
+      "summary": "macOS: open a file, folder or URL in the default application.",
+      "detail": "The bridge between the terminal and the desktop. 'open .' reveals the current directory in Finder, a URL launches your browser, and -a lets you name a specific app. On Linux the equivalent is xdg-open.",
+      "examples": [
+        {"cmd": "open .", "note": "show the current folder in Finder"},
+        {"cmd": "open -a 'Visual Studio Code' .", "note": "open this project in a specific app"}
+      ],
+      "keywords": ["open in finder", "open file", "launch app", "open url", "reveal in finder", "xdg-open"],
+      "see_also": ["ls", "pwd"]
+    },
+    {
+      "name": "grep",
+      "category": "text",
+      "summary": "Search text for lines that match a pattern, and print them.",
+      "detail": "Give it a pattern and some input - a file, several files, or a pipe - and it prints every line that matches. The pattern is a regular expression, so it handles far more than plain words. The flags you will use constantly are -i to ignore case, -r to search a whole directory recursively, -n to show line numbers, and -v to invert the match and show lines that do not contain the pattern.",
+      "when": "you know roughly what the text says but not which file or line it is on.",
+      "examples": [
+        {"cmd": "grep -rn 'TODO' src/", "note": "find every TODO in a directory, with file and line numbers"},
+        {"cmd": "cat app.log | grep -i error", "note": "keep only the error lines, ignoring case"}
+      ],
+      "keywords": ["search text", "find text in files", "search in file", "find string", "filter lines", "pattern match", "look for word", "search logs", "find in code"],
+      "see_also": ["rg", "sed", "awk", "find"]
+    },
+    {
+      "name": "cat",
+      "category": "text",
+      "summary": "Print the whole contents of a file to the screen.",
+      "detail": "The simplest way to see a small file. Its real name is 'concatenate' - give it several files and it prints them end to end, which is how you join files together. For anything longer than a screenful use less instead, and note that piping cat into grep is usually unnecessary since grep reads files directly.",
+      "examples": [
+        {"cmd": "cat notes.txt", "note": "print a file"},
+        {"cmd": "cat part1.txt part2.txt > whole.txt", "note": "join two files into one"}
+      ],
+      "keywords": ["print file", "show file contents", "read file", "display file", "join files", "concatenate"],
+      "see_also": ["less", "head", "tail", "tee"]
+    },
+    {
+      "name": "less",
+      "category": "text",
+      "summary": "View a large file one screen at a time, with search and scrolling.",
+      "detail": "An interactive pager. Arrow keys and space scroll, '/' searches forward, 'n' jumps to the next hit, 'G' goes to the end and 'q' quits. Unlike cat it does not load the whole file first, so it opens huge logs instantly. -N shows line numbers and +F follows a growing file like tail -f.",
+      "examples": [
+        {"cmd": "less /var/log/system.log", "note": "page through a big log"},
+        {"cmd": "git log | less", "note": "page through any long output"}
+      ],
+      "keywords": ["page through file", "view large file", "scroll file", "pager", "read long file", "search in file interactively"],
+      "see_also": ["cat", "head", "tail", "more"]
+    },
+    {
+      "name": "head",
+      "category": "text",
+      "summary": "Print the first few lines of a file or of piped input.",
+      "detail": "Ten lines by default; -n changes that. It is the quickest way to peek at the shape of a big file - the header row of a CSV, the start of a log - without loading the whole thing.",
+      "examples": [
+        {"cmd": "head -n 20 data.csv", "note": "first twenty lines"},
+        {"cmd": "ls -lt | head -5", "note": "the five most recently changed files"}
+      ],
+      "keywords": ["first lines", "top of file", "beginning of file", "preview file", "first n lines"],
+      "see_also": ["tail", "less", "cat"]
+    },
+    {
+      "name": "tail",
+      "category": "text",
+      "summary": "Print the last few lines of a file - and with -f, keep printing as it grows.",
+      "detail": "The mirror of head, but the killer feature is -f (follow): it stays open and streams new lines as they are written, which is how you watch a log live while reproducing a bug. 'tail -F' also survives the file being rotated and recreated.",
+      "when": "you want to watch something happen in real time.",
+      "examples": [
+        {"cmd": "tail -f app.log", "note": "watch a log live"},
+        {"cmd": "tail -n 50 error.log | grep timeout", "note": "search only the recent lines"}
+      ],
+      "keywords": ["last lines", "end of file", "follow log", "watch log live", "tail -f", "monitor file", "stream log"],
+      "see_also": ["head", "less", "watch"]
+    },
+    {
+      "name": "sed",
+      "category": "text",
+      "summary": "Edit a stream of text with rules - most often find and replace.",
+      "detail": "The command you reach for is 's/old/new/g': substitute, globally on each line. By default it prints the edited text and leaves the file alone; -i edits the file in place, and on macOS -i requires an argument, so write -i '' to edit without a backup. Any character can be the delimiter, so use s|old|new| when your text is full of slashes.",
+      "when": "you need to change text mechanically across one or many files.",
+      "examples": [
+        {"cmd": "sed 's/localhost/127.0.0.1/g' config.txt", "note": "replace every occurrence, print the result"},
+        {"cmd": "sed -i '' 's/v1/v2/g' *.yaml", "note": "macOS: edit files in place"}
+      ],
+      "keywords": ["find and replace", "replace text", "substitute", "edit text in file", "search and replace", "stream editor", "change text"],
+      "see_also": ["awk", "tr", "grep", "perl"]
+    },
+    {
+      "name": "awk",
+      "category": "text",
+      "summary": "Process text column by column - a small programming language for tabular data.",
+      "detail": "It splits each line into fields on whitespace and gives them names: $1 is the first column, $2 the second, $0 the whole line, NF the number of fields. That makes it the fastest way to pull a column out of structured output or to sum numbers. It also supports patterns, conditions and BEGIN/END blocks for real logic.",
+      "when": "your data has columns and you want specific ones, or arithmetic on them.",
+      "examples": [
+        {"cmd": "ps aux | awk '{print $2, $11}'", "note": "print just the PID and command columns"},
+        {"cmd": "awk -F, '{sum += $3} END {print sum}' sales.csv", "note": "sum the third column of a CSV"}
+      ],
+      "keywords": ["columns", "print column", "extract field", "sum column", "process csv", "text processing", "split by delimiter", "second column"],
+      "see_also": ["cut", "sed", "sort"]
+    },
+    {
+      "name": "cut",
+      "category": "text",
+      "summary": "Pull specific columns or character ranges out of each line.",
+      "detail": "Simpler and faster than awk when the job is just 'give me field 2'. -d sets the delimiter and -f picks the fields; -c cuts by character position instead. Its limitation is that it cannot handle runs of whitespace as one separator - reach for awk when the spacing is irregular.",
+      "examples": [
+        {"cmd": "cut -d: -f1 /etc/passwd", "note": "list usernames from a colon-separated file"},
+        {"cmd": "cut -d, -f2,4 data.csv", "note": "keep only the second and fourth CSV columns"}
+      ],
+      "keywords": ["extract column", "split by delimiter", "get field", "csv column", "cut characters"],
+      "see_also": ["awk", "paste", "column"]
+    },
+    {
+      "name": "sort",
+      "category": "text",
+      "summary": "Sort lines of text.",
+      "detail": "Alphabetical by default, which puts 10 before 9 - use -n for numeric order. -r reverses, -u removes duplicates while sorting, -k sorts by a particular column and -h understands human sizes like 4.2M. Sorting is nearly always the step before uniq.",
+      "examples": [
+        {"cmd": "sort -nr scores.txt", "note": "highest numbers first"},
+        {"cmd": "du -sh * | sort -rh", "note": "biggest directories first"}
+      ],
+      "keywords": ["sort lines", "order alphabetically", "sort numbers", "arrange", "sort by column", "reverse sort"],
+      "see_also": ["uniq", "awk", "head"]
+    },
+    {
+      "name": "uniq",
+      "category": "text",
+      "summary": "Collapse repeated adjacent lines - and count them with -c.",
+      "detail": "It only compares neighbouring lines, so the input must be sorted first; 'sort | uniq' is effectively one idiom. 'sort | uniq -c | sort -rn' is the standard way to build a frequency table from any list, and -d shows only the lines that repeat.",
+      "examples": [
+        {"cmd": "sort access.log | uniq -c | sort -rn | head", "note": "the most frequent lines in a log"},
+        {"cmd": "sort emails.txt | uniq", "note": "deduplicate a list"}
+      ],
+      "keywords": ["remove duplicates", "deduplicate", "count occurrences", "unique lines", "frequency count", "how many times"],
+      "see_also": ["sort", "wc", "awk"]
+    },
+    {
+      "name": "wc",
+      "category": "text",
+      "summary": "Count lines, words and characters.",
+      "detail": "With no flags it prints all three plus the filename. -l for lines is by far the most used, usually at the end of a pipe to answer 'how many'. -w counts words and -c counts bytes.",
+      "examples": [
+        {"cmd": "wc -l *.py", "note": "line count of each Python file"},
+        {"cmd": "grep -c error app.log", "note": "grep -c is faster than piping to wc -l"}
+      ],
+      "keywords": ["count lines", "how many lines", "word count", "count results", "number of files", "character count"],
+      "see_also": ["grep", "uniq", "awk"]
+    },
+    {
+      "name": "tr",
+      "category": "text",
+      "summary": "Translate or delete individual characters.",
+      "detail": "Works on characters, not words or patterns - which makes it the right tool for changing case, squeezing repeated spaces, or stripping control characters. -d deletes a set, -s squeezes runs of a character into one.",
+      "examples": [
+        {"cmd": "echo 'Hello' | tr 'a-z' 'A-Z'", "note": "convert to uppercase"},
+        {"cmd": "tr -s ' ' < messy.txt", "note": "collapse runs of spaces into one"}
+      ],
+      "keywords": ["replace characters", "uppercase", "lowercase", "delete characters", "squeeze spaces", "convert case"],
+      "see_also": ["sed", "awk"]
+    },
+    {
+      "name": "tee",
+      "category": "text",
+      "summary": "Write output to a file and pass it along the pipe at the same time.",
+      "detail": "Named after a T-junction in plumbing. Normally a redirect swallows the output; tee lets you save it and still see it or feed it onward. -a appends instead of overwriting, and 'sudo tee' is the standard trick for writing to a root-owned file from a pipe.",
+      "when": "you want to keep a log of something while still watching it.",
+      "examples": [
+        {"cmd": "make build 2>&1 | tee build.log", "note": "watch the build and save it"},
+        {"cmd": "echo '127.0.0.1 dev.local' | sudo tee -a /etc/hosts", "note": "append to a protected file"}
+      ],
+      "keywords": ["save and display", "write to file and screen", "log output", "split output", "capture while watching"],
+      "see_also": [">", ">>", "|"]
+    },
+    {
+      "name": "diff",
+      "category": "text",
+      "summary": "Show the differences between two files.",
+      "detail": "Prints the lines that changed and how. -u gives the unified format you know from git, which is far easier to read; -r compares whole directories; -w ignores whitespace differences. Exit code 0 means identical, which makes it usable in scripts.",
+      "examples": [
+        {"cmd": "diff -u old.conf new.conf", "note": "readable unified diff"},
+        {"cmd": "diff -r dirA dirB", "note": "compare two directory trees"}
+      ],
+      "keywords": ["compare files", "difference between files", "what changed", "compare directories", "file comparison"],
+      "see_also": ["patch", "cmp", "git diff"]
+    },
+    {
+      "name": "xargs",
+      "category": "text",
+      "summary": "Turn a list of lines into arguments for another command.",
+      "detail": "A pipe feeds text into a command's standard input, but many commands want their input as arguments instead - rm, mkdir, git. xargs bridges that gap. -I {} lets you place each item exactly where you want it, and -0 with 'find -print0' handles filenames containing spaces safely.",
+      "when": "the command on the right of your pipe ignores stdin and needs arguments.",
+      "examples": [
+        {"cmd": "find . -name '*.tmp' -print0 | xargs -0 rm", "note": "delete every match safely"},
+        {"cmd": "cat urls.txt | xargs -I {} curl -O {}", "note": "download each URL in a list"}
+      ],
+      "keywords": ["pass output as arguments", "apply command to each", "for each line", "run command on list", "convert stdin to arguments", "batch"],
+      "see_also": ["|", "find", "$( )"]
+    },
+    {
+      "name": "paste",
+      "category": "text",
+      "summary": "Join files side by side, line for line.",
+      "detail": "Where cat stacks files vertically, paste puts them next to each other as columns, separated by a tab or whatever -d specifies. Also handy with -s to flatten a list of lines into one delimited line.",
+      "examples": [
+        {"cmd": "paste names.txt scores.txt", "note": "combine two lists into two columns"},
+        {"cmd": "paste -sd, items.txt", "note": "turn a list of lines into a comma-separated line"}
+      ],
+      "keywords": ["merge files side by side", "combine columns", "join lines", "make csv line"],
+      "see_also": ["cat", "cut", "column"]
+    },
+    {
+      "name": "column",
+      "category": "text",
+      "summary": "Line messy output up into neat columns.",
+      "detail": "Purely cosmetic and very useful. '-t' builds a table by splitting on whitespace, and -s sets a different separator, which turns a raw CSV into something readable in the terminal.",
+      "examples": [
+        {"cmd": "cat /etc/passwd | column -t -s:", "note": "read a colon-separated file as a table"},
+        {"cmd": "mount | column -t", "note": "tidy up misaligned output"}
+      ],
+      "keywords": ["align columns", "pretty print table", "format output", "readable csv", "tabulate"],
+      "see_also": ["cut", "awk", "paste"]
+    },
+    {
+      "name": "nl",
+      "category": "text",
+      "summary": "Number the lines of a file.",
+      "detail": "Prepends a line number to each line. By default it skips blank lines, which 'cat -n' does not - use -ba to number every line including blanks.",
+      "examples": [
+        {"cmd": "nl -ba script.sh", "note": "number every line"},
+        {"cmd": "nl notes.txt | tail -20", "note": "see the last lines with their numbers"}
+      ],
+      "keywords": ["number lines", "line numbers", "add line numbers"],
+      "see_also": ["cat", "grep"]
+    },
+    {
+      "name": "rev",
+      "category": "text",
+      "summary": "Reverse the characters on each line.",
+      "detail": "A small, oddly useful tool. The classic trick is reversing a line, cutting from what is now the front, and reversing back - a way to extract the last field when the number of fields varies.",
+      "examples": [
+        {"cmd": "echo 'hello' | rev", "note": "prints olleh"},
+        {"cmd": "echo 'a/b/c/file.txt' | rev | cut -d/ -f1 | rev", "note": "grab the last path segment"}
+      ],
+      "keywords": ["reverse string", "reverse line", "last field", "backwards"],
+      "see_also": ["cut", "awk", "basename"]
+    },
+    {
+      "name": "split",
+      "category": "text",
+      "summary": "Break one big file into several smaller ones.",
+      "detail": "-l splits by number of lines, -b by size. The pieces get predictable names like xaa, xab, which you can change with a prefix argument. Reassemble with cat.",
+      "examples": [
+        {"cmd": "split -l 1000 huge.csv chunk_", "note": "1000-line pieces named chunk_aa, chunk_ab..."},
+        {"cmd": "cat chunk_* > rejoined.csv", "note": "put it back together"}
+      ],
+      "keywords": ["split file", "break up file", "chunk file", "divide large file"],
+      "see_also": ["cat", "wc", "head"]
+    },
+    {
+      "name": "jq",
+      "category": "text",
+      "summary": "Query and reshape JSON from the command line.",
+      "detail": "A tiny language for JSON: '.name' picks a field, '.items[]' iterates an array, and -r prints raw strings without quotes. Piping curl into jq is the standard way to explore an API. Not installed by default on macOS - 'brew install jq'.",
+      "when": "you are dealing with JSON and grep would only make a mess.",
+      "examples": [
+        {"cmd": "curl -s api.example.com/users | jq '.[].email'", "note": "pull one field out of every object"},
+        {"cmd": "jq -r '.version' package.json", "note": "read a value as plain text"}
+      ],
+      "keywords": ["json", "parse json", "query json", "extract json field", "pretty print json", "api response"],
+      "see_also": ["curl", "grep", "python3"]
+    },
+    {
+      "name": "strings",
+      "category": "text",
+      "summary": "Pull the readable text out of a binary file.",
+      "detail": "Scans a non-text file and prints any run of printable characters. A quick way to find version strings, error messages or embedded paths inside a compiled program without a real disassembler.",
+      "examples": [
+        {"cmd": "strings /usr/bin/curl | grep -i version", "note": "look for version info in a binary"},
+        {"cmd": "strings core.dump | less", "note": "skim a crash dump for readable clues"}
+      ],
+      "keywords": ["text in binary", "readable strings", "inspect binary", "extract text"],
+      "see_also": ["file", "xxd", "grep"]
+    },
+    {
+      "name": "xxd",
+      "category": "text",
+      "summary": "Show a file as a hex dump.",
+      "detail": "Prints each byte in hexadecimal alongside its printable form, which is how you inspect file headers or invisible characters. It can also reverse the process with -r, turning a hex dump back into binary.",
+      "examples": [
+        {"cmd": "xxd -l 64 image.png", "note": "look at the first 64 bytes"},
+        {"cmd": "xxd file.bin | grep -i ffd8", "note": "search for a byte sequence"}
+      ],
+      "keywords": ["hex dump", "view bytes", "binary inspect", "hexadecimal"],
+      "see_also": ["od", "strings", "file"]
+    },
+    {
+      "name": "base64",
+      "category": "text",
+      "summary": "Encode data as base64 text, or decode it back.",
+      "detail": "Turns arbitrary bytes into a safe ASCII string for things like HTTP headers and config files, and -d (or -D on macOS) reverses it. It is encoding, not encryption - anyone can decode it.",
+      "examples": [
+        {"cmd": "echo -n 'user:pass' | base64", "note": "build a basic-auth header value"},
+        {"cmd": "echo 'dXNlcjpwYXNz' | base64 -d", "note": "decode it back"}
+      ],
+      "keywords": ["base64", "encode", "decode", "encode string", "basic auth"],
+      "see_also": ["openssl", "echo"]
+    },
+    {
+      "name": "shasum",
+      "category": "text",
+      "summary": "Compute or verify a file's SHA checksum.",
+      "detail": "Produces a fingerprint of a file's contents, used to confirm a download was not corrupted or tampered with. -a 256 selects SHA-256, the usual choice. On Linux the same job is done by sha256sum.",
+      "examples": [
+        {"cmd": "shasum -a 256 installer.dmg", "note": "print the SHA-256 checksum"},
+        {"cmd": "shasum -a 256 -c checksums.txt", "note": "verify files against a checksum list"}
+      ],
+      "keywords": ["checksum", "sha256", "hash file", "verify download", "integrity check", "md5"],
+      "see_also": ["md5", "openssl", "curl"]
+    },
+    {
+      "name": "curl",
+      "category": "net",
+      "summary": "Transfer data to or from a URL - the terminal's web client.",
+      "detail": "It speaks HTTP and a dozen other protocols, and prints the response body to stdout so you can pipe it. -s silences the progress meter, -L follows redirects, -o writes to a file, -X sets the method and -H adds headers. It is the default tool for poking at an API or downloading a script.",
+      "when": "you want to call an API, test an endpoint, or fetch something into a pipe.",
+      "examples": [
+        {"cmd": "curl -s https://api.github.com/users/torvalds | jq .name", "note": "call an API and read one field"},
+        {"cmd": "curl -fsSL -o installer.sh https://example.com/install.sh", "note": "download a file safely, failing loudly on errors"}
+      ],
+      "keywords": ["http request", "download file", "call api", "fetch url", "post request", "web request", "test endpoint", "download from internet"],
+      "see_also": ["wget", "jq", "nc"]
+    },
+    {
+      "name": "wget",
+      "category": "net",
+      "summary": "Download files from the web, with retries and recursion.",
+      "detail": "Where curl is built for single requests and pipes, wget is built for downloading: it saves to a file by default, resumes interrupted transfers with -c, and can mirror an entire site with -r. Not installed by default on macOS.",
+      "when": "you are downloading files rather than talking to an API.",
+      "examples": [
+        {"cmd": "wget https://example.com/archive.tar.gz", "note": "download a file to the current directory"},
+        {"cmd": "wget -c https://example.com/big.iso", "note": "resume a partial download"}
+      ],
+      "keywords": ["download file", "fetch file", "mirror website", "resume download", "get file from url"],
+      "see_also": ["curl", "rsync"]
+    },
+    {
+      "name": "ping",
+      "category": "net",
+      "summary": "Check whether a host is reachable and how long the round trip takes.",
+      "detail": "Sends small ICMP packets and reports the reply time. It answers two questions at once: is there a route to that machine, and does DNS resolve the name. On macOS it runs until you press Ctrl-C, so use -c to send a fixed number.",
+      "examples": [
+        {"cmd": "ping -c 4 google.com", "note": "send four packets and stop"},
+        {"cmd": "ping -c 1 192.168.1.1", "note": "check the local router"}
+      ],
+      "keywords": ["is host reachable", "network test", "check connection", "latency", "is the internet working", "reach server"],
+      "see_also": ["traceroute", "dig", "curl"]
+    },
+    {
+      "name": "traceroute",
+      "category": "net",
+      "summary": "Show every network hop between you and a destination.",
+      "detail": "Maps the path packets take, one router at a time, with the latency to each. When a connection is slow or dies somewhere in the middle, this tells you where. Stars mean a hop did not reply, which is common and not necessarily a fault.",
+      "examples": [
+        {"cmd": "traceroute google.com", "note": "trace the route to a host"},
+        {"cmd": "traceroute -I 1.1.1.1", "note": "use ICMP probes instead of UDP"}
+      ],
+      "keywords": ["network path", "hops", "where is it slow", "route to server", "trace network"],
+      "see_also": ["ping", "netstat", "dig"]
+    },
+    {
+      "name": "dig",
+      "category": "net",
+      "summary": "Query DNS - look up which IP address a domain points to.",
+      "detail": "The precise DNS tool. 'dig +short name' gives just the answer, and you can ask for specific record types like A, MX, TXT or CNAME. Put '@8.8.8.8' on the end to bypass your local resolver and check what the wider internet sees - which is how you tell a propagation issue from a cache issue.",
+      "examples": [
+        {"cmd": "dig +short example.com", "note": "just the IP address"},
+        {"cmd": "dig MX example.com @8.8.8.8", "note": "mail records, straight from Google's resolver"}
+      ],
+      "keywords": ["dns lookup", "resolve domain", "ip address of domain", "dns records", "mx record", "nameserver"],
+      "see_also": ["nslookup", "host", "ping"]
+    },
+    {
+      "name": "nslookup",
+      "category": "net",
+      "summary": "Look up DNS records - the older, simpler alternative to dig.",
+      "detail": "Does much the same job as dig with friendlier output and less detail. It is available almost everywhere, including Windows, which is why it persists. For scripting and precision, prefer dig.",
+      "examples": [
+        {"cmd": "nslookup example.com", "note": "basic DNS lookup"},
+        {"cmd": "nslookup example.com 1.1.1.1", "note": "ask a specific DNS server"}
+      ],
+      "keywords": ["dns lookup", "resolve hostname", "find ip", "dns query"],
+      "see_also": ["dig", "host"]
+    },
+    {
+      "name": "host",
+      "category": "net",
+      "summary": "A compact DNS lookup - name to IP, or IP back to name.",
+      "detail": "The most concise of the DNS trio. One line in, one line out. Give it an IP address and it does the reverse lookup without any extra flags.",
+      "examples": [
+        {"cmd": "host github.com", "note": "domain to IP"},
+        {"cmd": "host 8.8.8.8", "note": "reverse lookup an IP"}
+      ],
+      "keywords": ["dns", "reverse lookup", "ip to hostname", "quick dns"],
+      "see_also": ["dig", "nslookup"]
+    },
+    {
+      "name": "ssh",
+      "category": "net",
+      "summary": "Open a secure shell session on a remote machine.",
+      "detail": "Logs you into another computer over an encrypted connection. 'ssh user@host' is the whole basic usage; -p sets a non-standard port and -i picks a specific key file. Put your hosts in ~/.ssh/config with short aliases and you never have to type the full form again. You can also pass a command to run remotely and exit.",
+      "examples": [
+        {"cmd": "ssh deploy@203.0.113.10", "note": "log into a server"},
+        {"cmd": "ssh prod 'systemctl status nginx'", "note": "run one command remotely and come back"}
+      ],
+      "keywords": ["remote login", "connect to server", "secure shell", "log into machine", "remote access", "ssh into"],
+      "see_also": ["scp", "rsync", "ssh-keygen"]
+    },
+    {
+      "name": "scp",
+      "category": "net",
+      "summary": "Copy files between machines over SSH.",
+      "detail": "Same shape as cp, but either side can be 'user@host:/path'. -r copies directories. It is simple and everywhere, though rsync is better for anything large or repeated because it only transfers what changed.",
+      "examples": [
+        {"cmd": "scp report.pdf deploy@server:/var/www/", "note": "upload a file"},
+        {"cmd": "scp -r deploy@server:/var/log/app ./logs", "note": "download a whole directory"}
+      ],
+      "keywords": ["copy file to server", "upload file", "download from server", "transfer file", "remote copy"],
+      "see_also": ["rsync", "ssh", "sftp"]
+    },
+    {
+      "name": "rsync",
+      "category": "net",
+      "summary": "Sync files and directories efficiently, locally or over SSH.",
+      "detail": "It compares source and destination and sends only the differences, which makes repeat transfers dramatically faster than scp. '-av' is the everyday combination: archive mode preserves permissions and timestamps, verbose shows progress. Watch the trailing slash on the source - 'dir/' copies the contents, 'dir' copies the folder itself.",
+      "when": "you are transferring a lot, or the same thing repeatedly.",
+      "examples": [
+        {"cmd": "rsync -av --progress ./site/ deploy@server:/var/www/site/", "note": "sync a directory to a server"},
+        {"cmd": "rsync -av --delete ./src/ ./backup/", "note": "mirror exactly, removing files that no longer exist"}
+      ],
+      "keywords": ["sync folders", "backup directory", "mirror files", "transfer only changes", "copy efficiently", "deploy files"],
+      "see_also": ["scp", "cp", "ssh"]
+    },
+    {
+      "name": "lsof",
+      "category": "net",
+      "summary": "List open files - and because sockets are files, list what is using a port.",
+      "detail": "Everything in Unix is a file, so lsof shows every open file, socket and pipe across the system. In practice its most common use by far is finding which process has hold of a port you need, or which program is keeping a volume busy.",
+      "when": "something says 'address already in use' or 'device busy'.",
+      "examples": [
+        {"cmd": "lsof -i :3000", "note": "find what is listening on port 3000"},
+        {"cmd": "lsof -u $(whoami) | head", "note": "files opened by your user"}
+      ],
+      "keywords": ["what is using port", "port in use", "address already in use", "open files", "which process has the file", "find process on port"],
+      "see_also": ["netstat", "ps", "kill"]
+    },
+    {
+      "name": "netstat",
+      "category": "net",
+      "summary": "Show network connections, listening ports and routing tables.",
+      "detail": "A snapshot of your machine's network state. '-an' lists all connections numerically; add -p on Linux to see the owning process. It is deprecated on Linux in favour of ss, but still standard on macOS.",
+      "examples": [
+        {"cmd": "netstat -an | grep LISTEN", "note": "everything currently listening"},
+        {"cmd": "netstat -rn", "note": "show the routing table"}
+      ],
+      "keywords": ["open ports", "network connections", "listening ports", "who is connected", "routing table"],
+      "see_also": ["lsof", "ss", "ifconfig"]
+    },
+    {
+      "name": "ifconfig",
+      "category": "net",
+      "summary": "Show or configure network interfaces - your IP addresses live here.",
+      "detail": "Lists every interface with its addresses and status. On macOS it is still the standard tool; on modern Linux it has been replaced by 'ip addr'. The usual reason to run it is simply to find your local IP.",
+      "examples": [
+        {"cmd": "ifconfig en0", "note": "details for the main interface on macOS"},
+        {"cmd": "ifconfig | grep 'inet '", "note": "just the IPv4 addresses"}
+      ],
+      "keywords": ["my ip address", "network interface", "local ip", "wifi address", "mac address", "what is my ip"],
+      "see_also": ["ip", "netstat", "ping"]
+    },
+    {
+      "name": "ip",
+      "category": "net",
+      "summary": "Linux: the modern tool for interfaces, addresses and routes.",
+      "detail": "Replaces ifconfig, route and arp with one command and clear subcommands: 'ip addr' for addresses, 'ip route' for routing, 'ip link' for interfaces. Not present on macOS.",
+      "examples": [
+        {"cmd": "ip addr show", "note": "all interfaces and their IPs"},
+        {"cmd": "ip route get 1.1.1.1", "note": "which interface and gateway would be used"}
+      ],
+      "keywords": ["linux ip address", "network interface linux", "routing", "ip addr", "show routes"],
+      "see_also": ["ifconfig", "netstat", "ping"]
+    },
+    {
+      "name": "nc",
+      "category": "net",
+      "summary": "Netcat - read and write raw data across a network connection.",
+      "detail": "A minimal, general-purpose networking tool. It can act as a client or a tiny server, which makes it the fastest way to test whether a port is open, send raw bytes to a service, or move a file between two machines with no setup at all.",
+      "when": "you need to prove a port is reachable, before blaming the application.",
+      "examples": [
+        {"cmd": "nc -zv example.com 443", "note": "test whether a port is open"},
+        {"cmd": "nc -l 9000", "note": "listen on port 9000 and print whatever arrives"}
+      ],
+      "keywords": ["test port", "is port open", "netcat", "raw connection", "listen on port", "check connectivity"],
+      "see_also": ["curl", "lsof", "telnet"]
+    },
+    {
+      "name": "ssh-keygen",
+      "category": "net",
+      "summary": "Generate an SSH key pair.",
+      "detail": "Creates a private key you keep secret and a public key you hand to servers and services like GitHub. ed25519 is the current recommended type. The private key must stay at permissions 600 or ssh will refuse to use it.",
+      "examples": [
+        {"cmd": "ssh-keygen -t ed25519 -C 'you@example.com'", "note": "create a modern key pair"},
+        {"cmd": "cat ~/.ssh/id_ed25519.pub", "note": "print the public key to paste into GitHub"}
+      ],
+      "keywords": ["generate ssh key", "create key pair", "github ssh key", "public key", "id_rsa"],
+      "see_also": ["ssh", "chmod"]
+    },
+    {
+      "name": "whois",
+      "category": "net",
+      "summary": "Look up registration details for a domain or IP address.",
+      "detail": "Queries the public registry: who owns a domain, when it was registered, when it expires, and which nameservers it uses. Much of the contact data is redacted for privacy these days, but the dates and nameservers remain useful.",
+      "examples": [
+        {"cmd": "whois example.com", "note": "domain registration details"},
+        {"cmd": "whois 8.8.8.8", "note": "which organisation owns an IP block"}
+      ],
+      "keywords": ["domain owner", "who owns domain", "domain expiry", "registration info", "ip owner"],
+      "see_also": ["dig", "host"]
+    },
+    {
+      "name": "openssl",
+      "category": "net",
+      "summary": "A toolbox for TLS certificates, keys, hashes and encryption.",
+      "detail": "Sprawling, but a handful of invocations cover most needs: inspecting a site's certificate, reading a local .pem, generating a key, or hashing a string. The subcommand comes first, and each has its own flags.",
+      "examples": [
+        {"cmd": "openssl s_client -connect example.com:443 -servername example.com", "note": "inspect a live TLS certificate"},
+        {"cmd": "openssl x509 -in cert.pem -noout -dates", "note": "check when a certificate expires"}
+      ],
+      "keywords": ["ssl certificate", "tls", "check certificate expiry", "encrypt", "generate key", "https certificate"],
+      "see_also": ["curl", "shasum", "base64"]
+    },
+    {
+      "name": "ftp",
+      "category": "net",
+      "summary": "Transfer files with the old, unencrypted FTP protocol.",
+      "detail": "Still found on legacy systems, but it sends credentials in the clear. Use sftp or scp instead wherever you have the choice.",
+      "examples": [
+        {"cmd": "ftp ftp.example.com", "note": "open an interactive FTP session"},
+        {"cmd": "sftp user@host", "note": "the secure replacement you should prefer"}
+      ],
+      "keywords": ["ftp", "file transfer protocol", "upload legacy"],
+      "see_also": ["sftp", "scp", "rsync"]
+    },
+    {
+      "name": "sftp",
+      "category": "net",
+      "summary": "An interactive file transfer session over SSH.",
+      "detail": "Feels like the old ftp client - get, put, ls, cd - but runs entirely inside an encrypted SSH connection. Good when you want to browse a remote filesystem rather than copy one known path.",
+      "examples": [
+        {"cmd": "sftp deploy@server", "note": "start a session"},
+        {"cmd": "sftp deploy@server:/var/log/app.log .", "note": "grab one file and exit"}
+      ],
+      "keywords": ["secure ftp", "interactive transfer", "browse remote files", "upload download"],
+      "see_also": ["scp", "ssh", "rsync"]
+    },
+    {
+      "name": "ps",
+      "category": "proc",
+      "summary": "List the processes running on your machine.",
+      "detail": "On its own it only shows your current shell's processes, which is rarely what you want. 'ps aux' shows everything running system-wide with the user, process id, CPU and memory percentages, and the full command line. Piping that into grep is the standard way to find a specific program.",
+      "examples": [
+        {"cmd": "ps aux | grep node", "note": "find running node processes"},
+        {"cmd": "ps aux | sort -nrk 3 | head -5", "note": "the five heaviest CPU users"}
+      ],
+      "keywords": ["running processes", "list processes", "what is running", "find process", "process id", "pid"],
+      "see_also": ["top", "pgrep", "kill", "lsof"]
+    },
+    {
+      "name": "top",
+      "category": "proc",
+      "summary": "A live, continuously updating view of processes and resource usage.",
+      "detail": "Where ps is a snapshot, top refreshes every second or two. It shows CPU and memory per process plus system-wide load. Press 'q' to quit; on macOS 'top -o cpu' sorts by processor use. htop is a friendlier version if you install it.",
+      "when": "something is slow right now and you want to see what is eating the machine.",
+      "examples": [
+        {"cmd": "top -o cpu", "note": "macOS: sort by CPU usage"},
+        {"cmd": "top -l 1 | head -12", "note": "one snapshot, useful in scripts"}
+      ],
+      "keywords": ["cpu usage", "memory usage", "system monitor", "what is slowing my computer", "live processes", "resource usage"],
+      "see_also": ["htop", "ps", "uptime"]
+    },
+    {
+      "name": "htop",
+      "category": "proc",
+      "summary": "An interactive, colourful process viewer - top with a usable interface.",
+      "detail": "Scrollable, sortable by clicking or with function keys, and lets you kill a process without leaving the screen. Not installed by default; 'brew install htop' on macOS.",
+      "examples": [
+        {"cmd": "htop", "note": "launch the interactive viewer"},
+        {"cmd": "htop -u $(whoami)", "note": "only your own processes"}
+      ],
+      "keywords": ["process viewer", "interactive top", "system monitor", "cpu memory monitor"],
+      "see_also": ["top", "ps", "kill"]
+    },
+    {
+      "name": "kill",
+      "category": "proc",
+      "summary": "Send a signal to a process - usually to stop it.",
+      "detail": "By default it sends TERM, a polite request to shut down that lets the program clean up. If that is ignored, 'kill -9' sends KILL, which the process cannot catch or refuse - use it only as a last resort, since it skips any cleanup. You need the process id, which ps or pgrep will give you.",
+      "examples": [
+        {"cmd": "kill 4823", "note": "ask a process to exit cleanly"},
+        {"cmd": "kill -9 $(lsof -t -i:3000)", "note": "force-kill whatever is holding port 3000"}
+      ],
+      "keywords": ["stop process", "kill process", "terminate", "end program", "force quit", "kill -9", "stop a running program"],
+      "see_also": ["pkill", "killall", "ps", "pgrep"]
+    },
+    {
+      "name": "killall",
+      "category": "proc",
+      "summary": "Kill every process with a given name.",
+      "detail": "Saves you looking up process ids when you want all instances gone. It matches the exact process name, so 'killall node' stops every node process at once - which is either exactly what you want or slightly too much.",
+      "examples": [
+        {"cmd": "killall node", "note": "stop all node processes"},
+        {"cmd": "killall -9 Dock", "note": "macOS: force-restart the Dock"}
+      ],
+      "keywords": ["kill by name", "stop all instances", "kill all processes named", "restart app"],
+      "see_also": ["kill", "pkill", "ps"]
+    },
+    {
+      "name": "pkill",
+      "category": "proc",
+      "summary": "Kill processes matching a pattern.",
+      "detail": "Like killall but it matches patterns rather than exact names, and -f matches against the full command line - which is how you kill one specific script when several share an interpreter. Run pgrep with the same arguments first to confirm what you are about to hit.",
+      "examples": [
+        {"cmd": "pgrep -fl 'python.*worker' && pkill -f 'python.*worker'", "note": "check first, then kill"},
+        {"cmd": "pkill -u guest", "note": "kill everything owned by a user"}
+      ],
+      "keywords": ["kill by pattern", "kill matching process", "stop script", "kill by command line"],
+      "see_also": ["pgrep", "kill", "killall"]
+    },
+    {
+      "name": "pgrep",
+      "category": "proc",
+      "summary": "Find the process ids of programs matching a pattern.",
+      "detail": "The safe companion to pkill: it only looks. -l also prints the name, -f searches the whole command line. Its output is a plain list of ids, which makes it ideal inside $( ) for feeding other commands.",
+      "examples": [
+        {"cmd": "pgrep -fl node", "note": "list node processes with their ids"},
+        {"cmd": "kill $(pgrep -f 'rails server')", "note": "use the ids to stop a specific server"}
+      ],
+      "keywords": ["find process id", "get pid", "search processes", "is it running"],
+      "see_also": ["pkill", "ps", "kill"]
+    },
+    {
+      "name": "jobs",
+      "category": "proc",
+      "summary": "List the background and suspended jobs of the current shell.",
+      "detail": "Shows what you have backgrounded with '&' or suspended with Ctrl-Z, each with a job number you can pass to fg or bg. The list belongs to this shell only - close the terminal and it is gone.",
+      "examples": [
+        {"cmd": "jobs", "note": "see what this shell is running"},
+        {"cmd": "jobs -l", "note": "include the process ids"}
+      ],
+      "keywords": ["background jobs", "suspended processes", "what did i background", "job list"],
+      "see_also": ["fg", "bg", "&", "nohup"]
+    },
+    {
+      "name": "fg",
+      "category": "proc",
+      "summary": "Bring a background or suspended job back to the foreground.",
+      "detail": "The other half of Ctrl-Z. Suspend a program, do something else, then 'fg' to pick it back up. With several jobs, 'fg %2' names one by number.",
+      "examples": [
+        {"cmd": "fg", "note": "resume the most recent job in the foreground"},
+        {"cmd": "fg %1", "note": "resume job number 1"}
+      ],
+      "keywords": ["resume job", "bring to foreground", "unsuspend", "back to program", "ctrl z resume"],
+      "see_also": ["bg", "jobs", "&"]
+    },
+    {
+      "name": "bg",
+      "category": "proc",
+      "summary": "Resume a suspended job, but keep it in the background.",
+      "detail": "You started something long, forgot to add '&', and pressed Ctrl-Z. 'bg' lets it carry on running while giving you the prompt back.",
+      "examples": [
+        {"cmd": "bg", "note": "continue the suspended job in the background"},
+        {"cmd": "bg %2", "note": "background job number 2"}
+      ],
+      "keywords": ["resume in background", "continue job", "forgot ampersand", "unsuspend background"],
+      "see_also": ["fg", "jobs", "&"]
+    },
+    {
+      "name": "nohup",
+      "category": "proc",
+      "summary": "Run a command that survives the terminal closing.",
+      "detail": "Normally closing a terminal hangs up its child processes. nohup shields the command from that signal and redirects its output to nohup.out. Combine with '&' to background it as well - the standard way to leave something running on a server after you disconnect.",
+      "examples": [
+        {"cmd": "nohup ./worker.sh > worker.log 2>&1 &", "note": "run detached, with your own log file"},
+        {"cmd": "nohup python3 train.py &", "note": "keep a long job alive after logout"}
+      ],
+      "keywords": ["keep running after logout", "detach process", "survive terminal close", "run in background permanently"],
+      "see_also": ["&", "screen", "jobs"]
+    },
+    {
+      "name": "watch",
+      "category": "proc",
+      "summary": "Rerun a command every couple of seconds and show the latest output.",
+      "detail": "Turns any command into a live dashboard. -n sets the interval and -d highlights what changed between runs. Not installed by default on macOS - 'brew install watch'.",
+      "when": "you want to see a value change over time without hammering the up arrow.",
+      "examples": [
+        {"cmd": "watch -n 2 'df -h /'", "note": "keep an eye on disk space"},
+        {"cmd": "watch -d 'ls -l uploads/'", "note": "highlight changes as files arrive"}
+      ],
+      "keywords": ["repeat command", "monitor output", "run every few seconds", "live output", "refresh command"],
+      "see_also": ["tail", "top", "sleep"]
+    },
+    {
+      "name": "timeout",
+      "category": "proc",
+      "summary": "Run a command but kill it if it takes too long.",
+      "detail": "Give it a duration and a command; if the command is still running when time is up it gets terminated. Essential in scripts and CI so one hung step cannot stall everything. On macOS it comes with coreutils as gtimeout.",
+      "examples": [
+        {"cmd": "timeout 30 curl https://slow.example.com", "note": "give up after 30 seconds"},
+        {"cmd": "timeout -k 5 60 ./import.sh", "note": "terminate at 60s, force-kill 5s later"}
+      ],
+      "keywords": ["kill after time", "limit runtime", "command timeout", "prevent hang"],
+      "see_also": ["kill", "sleep", "time"]
+    },
+    {
+      "name": "time",
+      "category": "proc",
+      "summary": "Measure how long a command takes to run.",
+      "detail": "Prints three numbers when the command finishes: real (wall clock time you actually waited), user (CPU time in the program) and sys (CPU time in the kernel). A large gap between real and user usually means waiting on disk or network.",
+      "examples": [
+        {"cmd": "time npm run build", "note": "how long the build really takes"},
+        {"cmd": "time curl -s https://example.com > /dev/null", "note": "measure a request"}
+      ],
+      "keywords": ["how long does it take", "measure duration", "benchmark", "timing", "performance"],
+      "see_also": ["timeout", "watch"]
+    },
+    {
+      "name": "sleep",
+      "category": "proc",
+      "summary": "Pause for a given number of seconds.",
+      "detail": "Does nothing, deliberately. Used in scripts to wait for a service to come up, to space out requests, or to build a crude retry loop. It accepts suffixes like 5m for minutes.",
+      "examples": [
+        {"cmd": "sleep 5 && curl localhost:3000/health", "note": "give a server time to boot before checking"},
+        {"cmd": "for i in 1 2 3; do curl -s api/$i; sleep 1; done", "note": "space out a batch of requests"}
+      ],
+      "keywords": ["wait", "pause", "delay", "sleep seconds", "wait before running"],
+      "see_also": ["timeout", "watch", "&&"]
+    },
+    {
+      "name": "uptime",
+      "category": "system",
+      "summary": "Show how long the machine has been running, and its load averages.",
+      "detail": "One line with the current time, uptime, logged-in users and three load numbers for the last 1, 5 and 15 minutes. Compare the load to your core count: sustained load above the number of cores means the machine is saturated.",
+      "examples": [
+        {"cmd": "uptime", "note": "quick health glance"},
+        {"cmd": "sysctl -n hw.ncpu && uptime", "note": "cores and load together for context"}
+      ],
+      "keywords": ["load average", "how long has it been up", "system load", "is the server busy"],
+      "see_also": ["top", "ps", "uname"]
+    },
+    {
+      "name": "uname",
+      "category": "system",
+      "summary": "Print information about the operating system and kernel.",
+      "detail": "'uname -s' gives the system name - Darwin on macOS, Linux elsewhere - which is the standard way for a script to tell which platform it is on. '-a' prints everything, '-m' the CPU architecture like arm64 or x86_64.",
+      "examples": [
+        {"cmd": "uname -sm", "note": "OS and architecture, e.g. 'Darwin arm64'"},
+        {"cmd": "uname -a", "note": "full kernel details"}
+      ],
+      "keywords": ["what os", "operating system", "kernel version", "architecture", "am i on mac or linux", "system info"],
+      "see_also": ["sw_vers", "hostname", "arch"]
+    },
+    {
+      "name": "whoami",
+      "category": "system",
+      "summary": "Print the username you are currently acting as.",
+      "detail": "Trivial but genuinely useful: after a sudo or an ssh hop it confirms which account will own the files you create. Scripts use it to build paths or check they are not running as root.",
+      "examples": [
+        {"cmd": "whoami", "note": "print the current user"},
+        {"cmd": "sudo whoami", "note": "prints root - confirms sudo is working"}
+      ],
+      "keywords": ["current user", "who am i", "username", "am i root"],
+      "see_also": ["id", "who", "sudo"]
+    },
+    {
+      "name": "id",
+      "category": "system",
+      "summary": "Show your user id, group id and every group you belong to.",
+      "detail": "More detailed than whoami. Group membership is what decides whether you can read a given file, so this is the first thing to check when permissions behave unexpectedly - especially after being added to a group, which needs a fresh login to take effect.",
+      "examples": [
+        {"cmd": "id", "note": "your ids and all your groups"},
+        {"cmd": "id -un", "note": "just the username"}
+      ],
+      "keywords": ["user id", "groups", "uid", "gid", "what groups am i in", "permissions"],
+      "see_also": ["whoami", "chown", "chmod"]
+    },
+    {
+      "name": "who",
+      "category": "system",
+      "summary": "List the users currently logged into the machine.",
+      "detail": "Shows each login session with its terminal and start time. On a shared server it tells you whether anyone else is working before you restart something.",
+      "examples": [
+        {"cmd": "who", "note": "who is logged in"},
+        {"cmd": "w", "note": "the same, plus what each of them is running"}
+      ],
+      "keywords": ["logged in users", "who is on the server", "active sessions", "current logins"],
+      "see_also": ["w", "whoami", "uptime"]
+    },
+    {
+      "name": "date",
+      "category": "system",
+      "summary": "Print or set the system date and time.",
+      "detail": "Printing is the common use, and the '+' format string controls the output: %F is YYYY-MM-DD, %T is HH:MM:SS, %s is the Unix timestamp. Perfect for timestamped filenames and log entries. Date arithmetic flags differ between macOS (-v) and Linux (-d).",
+      "examples": [
+        {"cmd": "date +%F", "note": "today as 2026-08-16"},
+        {"cmd": "cp db.sql backup-$(date +%F-%H%M).sql", "note": "timestamped backup filename"}
+      ],
+      "keywords": ["current date", "time", "timestamp", "format date", "today", "unix time"],
+      "see_also": ["cal", "touch", "$( )"]
+    },
+    {
+      "name": "cal",
+      "category": "system",
+      "summary": "Print a calendar in the terminal.",
+      "detail": "The current month by default, with today highlighted. Give it a year for the whole thing, or -3 for last, this and next month side by side.",
+      "examples": [
+        {"cmd": "cal", "note": "this month"},
+        {"cmd": "cal 2026", "note": "the whole year"}
+      ],
+      "keywords": ["calendar", "show month", "what day is it", "dates"],
+      "see_also": ["date"]
+    },
+    {
+      "name": "env",
+      "category": "system",
+      "summary": "Print all environment variables, or run a command with modified ones.",
+      "detail": "With no arguments it dumps the environment - PATH, HOME, and everything your shell has exported. You can also prefix a command with 'env VAR=value' to set a variable for that one run without changing your shell.",
+      "examples": [
+        {"cmd": "env | sort | grep -i path", "note": "find path-related variables"},
+        {"cmd": "env NODE_ENV=production node server.js", "note": "set a variable for one command only"}
+      ],
+      "keywords": ["environment variables", "show env", "set variable for command", "printenv", "list variables"],
+      "see_also": ["export", "printenv", "set"]
+    },
+    {
+      "name": "export",
+      "category": "system",
+      "summary": "Set an environment variable so child processes can see it.",
+      "detail": "A plain assignment stays inside your shell; export makes it part of the environment passed to every command you launch. It lasts for the session only - put the line in ~/.zshrc or ~/.bashrc to make it permanent.",
+      "examples": [
+        {"cmd": "export API_KEY=abc123", "note": "set a variable for this session"},
+        {"cmd": "export PATH=\"$HOME/bin:$PATH\"", "note": "add a directory to your PATH"}
+      ],
+      "keywords": ["set environment variable", "add to path", "env var", "make variable available", "permanent variable"],
+      "see_also": ["env", "source", "echo"]
+    },
+    {
+      "name": "printenv",
+      "category": "system",
+      "summary": "Print environment variables - all of them, or one by name.",
+      "detail": "Like env for reading, but naming a variable prints just its value with no 'NAME=' prefix, which is cleaner in scripts than echo when the variable might be unset.",
+      "examples": [
+        {"cmd": "printenv HOME", "note": "print one variable's value"},
+        {"cmd": "printenv | grep -i proxy", "note": "check proxy settings"}
+      ],
+      "keywords": ["show environment variable", "read env var", "value of variable"],
+      "see_also": ["env", "export", "echo"]
+    },
+    {
+      "name": "history",
+      "category": "system",
+      "summary": "Show the commands you have run before.",
+      "detail": "Every command you type is recorded in ~/.zsh_history or ~/.bash_history. Pipe it into grep to recover that long command from last week. Ctrl-R does an interactive reverse search, which is usually faster.",
+      "examples": [
+        {"cmd": "history | grep docker", "note": "find a docker command you ran before"},
+        {"cmd": "history | tail -20", "note": "your last twenty commands"}
+      ],
+      "keywords": ["previous commands", "command history", "what did i run", "find old command", "search history"],
+      "see_also": ["!!", "grep"]
+    },
+    {
+      "name": "alias",
+      "category": "system",
+      "summary": "Create a short name for a longer command.",
+      "detail": "Defines a shortcut that lasts for the session; put it in ~/.zshrc to keep it. Running 'alias' with no arguments lists everything currently defined, which is worth checking when a command behaves unexpectedly.",
+      "examples": [
+        {"cmd": "alias gs='git status'", "note": "define a shortcut"},
+        {"cmd": "alias ll='ls -lah'", "note": "the classic listing shortcut"}
+      ],
+      "keywords": ["shortcut", "shorten command", "custom command", "abbreviation", "alias"],
+      "see_also": ["unalias", "export", "source"]
+    },
+    {
+      "name": "source",
+      "category": "system",
+      "summary": "Run a script inside your current shell instead of a new one.",
+      "detail": "Normally a script runs in its own process, so any variables or aliases it sets vanish when it ends. Sourcing runs the lines in your shell, which is why you 'source ~/.zshrc' to apply config changes without opening a new terminal. The dot is a synonym.",
+      "examples": [
+        {"cmd": "source ~/.zshrc", "note": "reload your shell config"},
+        {"cmd": ". venv/bin/activate", "note": "activate a Python virtualenv"}
+      ],
+      "keywords": ["reload config", "apply zshrc", "run in current shell", "activate", "dot command"],
+      "see_also": ["export", "alias", "env"]
+    },
+    {
+      "name": "sudo",
+      "category": "system",
+      "summary": "Run a single command with administrator privileges.",
+      "detail": "Prompts for your password and runs that one command as root, then drops back. Safer than logging in as root because the elevated power applies only to the command you asked for. 'sudo !!' reruns the previous command with privileges. Note that redirections like '>' happen in your unprivileged shell - use 'sudo tee' for those.",
+      "examples": [
+        {"cmd": "sudo systemctl restart nginx", "note": "restart a service"},
+        {"cmd": "sudo !!", "note": "rerun the last command as root"}
+      ],
+      "keywords": ["run as root", "administrator", "permission denied", "elevate privileges", "superuser"],
+      "see_also": ["su", "chown", "!!"]
+    },
+    {
+      "name": "echo",
+      "category": "system",
+      "summary": "Print text or the value of a variable.",
+      "detail": "The simplest output command. Double quotes let variables expand, single quotes keep the text literal. -n leaves off the trailing newline. Its behaviour with escape sequences varies between shells - use printf when the exact bytes matter.",
+      "examples": [
+        {"cmd": "echo $PATH", "note": "print a variable's value"},
+        {"cmd": "echo 'alias ll=\"ls -lah\"' >> ~/.zshrc", "note": "append a line to a config file"}
+      ],
+      "keywords": ["print text", "output string", "show variable", "display message", "write line"],
+      "see_also": ["printf", "cat", ">>"]
+    },
+    {
+      "name": "printf",
+      "category": "system",
+      "summary": "Print formatted text with precise control.",
+      "detail": "Takes a format string with placeholders - %s for strings, %d for integers, %.2f for two decimal places - followed by the values. Unlike echo it adds no newline unless you write \\n, and it behaves identically across shells, which makes it the right choice in scripts.",
+      "examples": [
+        {"cmd": "printf '%-10s %s\\n' name value", "note": "left-align a column"},
+        {"cmd": "printf 'Done in %.2f seconds\\n' 3.14159", "note": "control decimal places"}
+      ],
+      "keywords": ["formatted output", "format string", "align text", "print without newline", "decimal places"],
+      "see_also": ["echo", "column"]
+    },
+    {
+      "name": "clear",
+      "category": "system",
+      "summary": "Clear the terminal screen.",
+      "detail": "Wipes the visible screen and puts your prompt at the top. The scrollback is usually still there; Ctrl-L does the same thing with one keystroke.",
+      "examples": [
+        {"cmd": "clear", "note": "clean up the screen"},
+        {"cmd": "clear && ls", "note": "fresh screen, then a listing"}
+      ],
+      "keywords": ["clear screen", "clean terminal", "wipe output", "reset display"],
+      "see_also": ["reset", "history"]
+    },
+    {
+      "name": "crontab",
+      "category": "system",
+      "summary": "Schedule commands to run automatically at set times.",
+      "detail": "'crontab -e' opens your personal schedule; each line is five time fields - minute, hour, day of month, month, day of week - then the command. Cron runs with a minimal environment and no PATH to speak of, so always use absolute paths and redirect output to a log.",
+      "examples": [
+        {"cmd": "crontab -l", "note": "list your scheduled jobs"},
+        {"cmd": "0 3 * * * /usr/local/bin/backup.sh >> /tmp/backup.log 2>&1", "note": "run every day at 3am, logging output"}
+      ],
+      "keywords": ["schedule task", "cron job", "run daily", "automate command", "recurring job", "run at time"],
+      "see_also": ["at", "launchctl", "sleep"]
+    },
+    {
+      "name": "sw_vers",
+      "category": "system",
+      "summary": "macOS: print the operating system version.",
+      "detail": "Three lines - product name, version and build. The macOS counterpart to Linux's /etc/os-release, and the reliable way for a script to check which macOS release it is running on.",
+      "examples": [
+        {"cmd": "sw_vers", "note": "full macOS version info"},
+        {"cmd": "sw_vers -productVersion", "note": "just the version number"}
+      ],
+      "keywords": ["macos version", "what version of mac", "os version", "system version"],
+      "see_also": ["uname", "system_profiler"]
+    },
+    {
+      "name": "git",
+      "category": "git",
+      "summary": "The version control system - track changes to your code over time.",
+      "detail": "Git keeps a full history of your project in a hidden .git folder. Work flows in three stages: you edit files, 'git add' stages the changes you want to keep together, and 'git commit' records them permanently with a message. Everything else - branches, remotes, history - builds on that loop. Run 'git status' constantly; it tells you where you are.",
+      "examples": [
+        {"cmd": "git status", "note": "the command to run when you are unsure of anything"},
+        {"cmd": "git add . && git commit -m 'Fix login redirect'", "note": "stage everything and record it"}
+      ],
+      "keywords": ["version control", "source control", "commit code", "track changes", "repository", "git"],
+      "see_also": ["git status", "git commit", "git push", "git log"]
+    },
+    {
+      "name": "git status",
+      "category": "git",
+      "summary": "Show which files have changed, which are staged, and which branch you are on.",
+      "detail": "Your orientation command. It lists modified files not yet staged, staged files ready to commit, and untracked files git has never seen. It also tells you how far ahead or behind the remote branch you are. '-s' gives a compact two-column version.",
+      "examples": [
+        {"cmd": "git status", "note": "full status with hints"},
+        {"cmd": "git status -s", "note": "short form, one line per file"}
+      ],
+      "keywords": ["what changed", "git status", "modified files", "staged files", "current branch", "untracked"],
+      "see_also": ["git diff", "git add", "git log"]
+    },
+    {
+      "name": "git add",
+      "category": "git",
+      "summary": "Stage changes so they will be included in the next commit.",
+      "detail": "Staging is git's way of letting you choose exactly what goes into a commit. 'git add .' stages everything under the current directory; naming files stages only those. '-p' walks you through each change and asks whether to include it, which is how you keep commits focused.",
+      "examples": [
+        {"cmd": "git add src/auth.js", "note": "stage one specific file"},
+        {"cmd": "git add -p", "note": "review and stage change by change"}
+      ],
+      "keywords": ["stage files", "git add", "prepare commit", "add changes", "staging area"],
+      "see_also": ["git commit", "git status", "git restore"]
+    },
+    {
+      "name": "git commit",
+      "category": "git",
+      "summary": "Record the staged changes permanently, with a message.",
+      "detail": "A commit is a snapshot plus an explanation. '-m' supplies the message inline; without it git opens your editor. '-am' stages and commits already-tracked files in one step, but skips new files. '--amend' rewrites the previous commit, which is fine before you push and disruptive afterwards.",
+      "examples": [
+        {"cmd": "git commit -m 'Add rate limiting to the API'", "note": "commit with a message"},
+        {"cmd": "git commit --amend --no-edit", "note": "fold a fix into the last commit"}
+      ],
+      "keywords": ["commit changes", "save changes", "git commit", "commit message", "amend commit"],
+      "see_also": ["git add", "git push", "git log"]
+    },
+    {
+      "name": "git push",
+      "category": "git",
+      "summary": "Send your local commits to the remote repository.",
+      "detail": "Commits live only on your machine until you push. The first push of a new branch needs '-u origin branchname', which also sets it as the default target so later pushes are just 'git push'. A rejected push almost always means the remote has commits you do not - pull first.",
+      "examples": [
+        {"cmd": "git push", "note": "push the current branch"},
+        {"cmd": "git push -u origin feature/login", "note": "publish a new branch and track it"}
+      ],
+      "keywords": ["upload commits", "push to github", "send changes", "publish branch", "git push"],
+      "see_also": ["git pull", "git remote", "git commit"]
+    },
+    {
+      "name": "git pull",
+      "category": "git",
+      "summary": "Fetch commits from the remote and merge them into your branch.",
+      "detail": "Two operations in one: fetch, then merge. '--rebase' replays your local commits on top of the remote ones instead, giving a straight history rather than a merge commit. Commit or stash your work before pulling; git refuses to overwrite uncommitted changes.",
+      "examples": [
+        {"cmd": "git pull", "note": "get the latest and merge"},
+        {"cmd": "git pull --rebase origin main", "note": "keep history linear"}
+      ],
+      "keywords": ["get latest changes", "update from remote", "git pull", "sync repository", "fetch and merge"],
+      "see_also": ["git fetch", "git push", "git stash"]
+    },
+    {
+      "name": "git clone",
+      "category": "git",
+      "summary": "Copy a remote repository onto your machine.",
+      "detail": "Downloads the full history, not just the current files, and sets up 'origin' pointing back at the source. '--depth 1' grabs only the latest commit, which is much faster for large repositories when you do not need the history.",
+      "examples": [
+        {"cmd": "git clone https://github.com/user/project.git", "note": "clone into a new folder"},
+        {"cmd": "git clone --depth 1 https://github.com/user/big-repo.git", "note": "shallow clone, latest commit only"}
+      ],
+      "keywords": ["download repository", "clone repo", "copy project from github", "git clone", "get source code"],
+      "see_also": ["git remote", "git pull", "git init"]
+    },
+    {
+      "name": "git init",
+      "category": "git",
+      "summary": "Turn the current directory into a new git repository.",
+      "detail": "Creates the .git folder that holds all history. Nothing is tracked until you add and commit. The usual next steps are creating a .gitignore, making a first commit, then adding a remote with 'git remote add origin'.",
+      "examples": [
+        {"cmd": "git init", "note": "start tracking this directory"},
+        {"cmd": "git init && git add . && git commit -m 'Initial commit'", "note": "full first-commit sequence"}
+      ],
+      "keywords": ["start repository", "new git repo", "initialise git", "track project"],
+      "see_also": ["git clone", "git remote", "git add"]
+    },
+    {
+      "name": "git branch",
+      "category": "git",
+      "summary": "List, create or delete branches.",
+      "detail": "With no arguments it lists local branches and marks the current one. Give it a name and it creates a branch without switching to it. '-a' includes remote branches, '-d' deletes a merged branch and '-D' forces deletion of an unmerged one.",
+      "examples": [
+        {"cmd": "git branch -a", "note": "every branch, local and remote"},
+        {"cmd": "git branch -d old-feature", "note": "delete a branch that has been merged"}
+      ],
+      "keywords": ["list branches", "create branch", "delete branch", "which branch am i on", "git branch"],
+      "see_also": ["git switch", "git checkout", "git merge"]
+    },
+    {
+      "name": "git switch",
+      "category": "git",
+      "summary": "Move to another branch - the modern, clearer alternative to checkout.",
+      "detail": "Checkout did too many unrelated things, so git split it in two: switch changes branches, restore recovers files. '-c' creates a new branch and moves to it in one step. Available in git 2.23 and later.",
+      "examples": [
+        {"cmd": "git switch main", "note": "move to the main branch"},
+        {"cmd": "git switch -c feature/search", "note": "create a branch and switch to it"}
+      ],
+      "keywords": ["change branch", "switch branch", "create branch and switch", "move to branch"],
+      "see_also": ["git checkout", "git branch", "git restore"]
+    },
+    {
+      "name": "git checkout",
+      "category": "git",
+      "summary": "Switch branches or restore files to an earlier state.",
+      "detail": "The older multi-purpose command: it moves between branches, creates them with -b, and can also throw away changes to a file by checking out the committed version. That overloading is why switch and restore now exist, but checkout still works everywhere and appears in most documentation.",
+      "examples": [
+        {"cmd": "git checkout -b hotfix/crash", "note": "create a branch and switch to it"},
+        {"cmd": "git checkout -- src/app.js", "note": "discard local changes to one file"}
+      ],
+      "keywords": ["switch branch", "discard changes", "undo file changes", "git checkout", "go to branch"],
+      "see_also": ["git switch", "git restore", "git branch"]
+    },
+    {
+      "name": "git merge",
+      "category": "git",
+      "summary": "Combine another branch's commits into the branch you are on.",
+      "detail": "Switch to the receiving branch first, then merge the other one in. If both branches changed the same lines you get a conflict: git marks the file, you edit it to the version you want, then add and commit. '--abort' backs out of a merge that is going badly.",
+      "examples": [
+        {"cmd": "git switch main && git merge feature/login", "note": "merge a finished feature into main"},
+        {"cmd": "git merge --abort", "note": "cancel a conflicted merge and go back"}
+      ],
+      "keywords": ["merge branch", "combine branches", "merge conflict", "bring changes in"],
+      "see_also": ["git rebase", "git switch", "git diff"]
+    },
+    {
+      "name": "git rebase",
+      "category": "git",
+      "summary": "Replay your commits on top of another branch for a linear history.",
+      "detail": "Instead of a merge commit, rebase rewrites your commits so they appear to have been made after the latest changes on the target branch. 'rebase -i' additionally lets you squash, reorder or reword commits. Because it rewrites history, never rebase commits other people have already pulled.",
+      "when": "you want a clean, straight history before opening a pull request.",
+      "examples": [
+        {"cmd": "git pull --rebase origin main", "note": "update your branch without a merge commit"},
+        {"cmd": "git rebase -i HEAD~3", "note": "tidy up your last three commits"}
+      ],
+      "keywords": ["rebase", "linear history", "squash commits", "clean up commits", "replay commits"],
+      "see_also": ["git merge", "git log", "git reset"]
+    },
+    {
+      "name": "git log",
+      "category": "git",
+      "summary": "Show the commit history.",
+      "detail": "Newest first, with author, date and message. The raw output is verbose, so most people alias something shorter: '--oneline --graph --decorate' fits each commit on one line and draws the branch structure. You can filter by author, date, file or message.",
+      "examples": [
+        {"cmd": "git log --oneline --graph --decorate -20", "note": "compact, visual history"},
+        {"cmd": "git log -p src/auth.js", "note": "every change ever made to one file"}
+      ],
+      "keywords": ["commit history", "see commits", "who changed what", "git log", "past commits"],
+      "see_also": ["git diff", "git blame", "git show"]
+    },
+    {
+      "name": "git diff",
+      "category": "git",
+      "summary": "Show what has changed, line by line.",
+      "detail": "With no arguments it shows unstaged changes - what you have edited but not yet added. '--staged' shows what is staged and about to be committed. Naming two branches compares them. Reading the diff before committing is the cheapest code review there is.",
+      "examples": [
+        {"cmd": "git diff", "note": "unstaged changes in your working tree"},
+        {"cmd": "git diff main..feature/login", "note": "everything that differs between two branches"}
+      ],
+      "keywords": ["what changed", "see changes", "diff", "compare branches", "review changes before commit"],
+      "see_also": ["git status", "git log", "diff"]
+    },
+    {
+      "name": "git stash",
+      "category": "git",
+      "summary": "Put unfinished changes aside temporarily and get a clean working tree.",
+      "detail": "Sometimes you need to switch branches urgently but are mid-change. Stash tucks the changes away, leaving you clean; 'git stash pop' brings them back. '-u' includes untracked files, which are otherwise left behind. Stashes are easy to forget - 'git stash list' shows what is waiting.",
+      "examples": [
+        {"cmd": "git stash -u", "note": "shelve everything, including new files"},
+        {"cmd": "git stash pop", "note": "restore the most recent stash"}
+      ],
+      "keywords": ["save work temporarily", "shelve changes", "clean working tree", "switch branch with changes", "stash"],
+      "see_also": ["git switch", "git restore", "git status"]
+    },
+    {
+      "name": "git reset",
+      "category": "git",
+      "summary": "Move the branch pointer back - undoing commits or unstaging files.",
+      "detail": "Three modes, and the difference matters. '--soft' undoes the commit but keeps everything staged. Plain reset (mixed) unstages too, keeping your edits. '--hard' throws the changes away entirely, which is unrecoverable for uncommitted work. 'git reset HEAD~1' is the standard 'undo my last commit but keep the code'.",
+      "when": "you committed too early or staged the wrong thing - locally, before pushing.",
+      "examples": [
+        {"cmd": "git reset --soft HEAD~1", "note": "undo the last commit, keep everything staged"},
+        {"cmd": "git reset HEAD file.txt", "note": "unstage one file"}
+      ],
+      "keywords": ["undo commit", "unstage file", "revert changes", "go back a commit", "reset hard"],
+      "see_also": ["git revert", "git restore", "git stash"]
+    },
+    {
+      "name": "git revert",
+      "category": "git",
+      "summary": "Undo a commit by creating a new commit that reverses it.",
+      "detail": "Unlike reset, revert does not rewrite history - it adds a new commit that cancels out an old one. That makes it the safe way to undo something that has already been pushed and pulled by others.",
+      "examples": [
+        {"cmd": "git revert a1b2c3d", "note": "reverse one commit safely"},
+        {"cmd": "git revert HEAD", "note": "undo the most recent commit"}
+      ],
+      "keywords": ["undo pushed commit", "reverse commit", "safe undo", "revert change"],
+      "see_also": ["git reset", "git log"]
+    },
+    {
+      "name": "git remote",
+      "category": "git",
+      "summary": "Manage the remote repositories your project talks to.",
+      "detail": "'-v' lists each remote with its fetch and push URLs - the quickest way to confirm where a push will actually go. 'add' registers a new one, and 'set-url' changes an existing one, which is how you move a repo between accounts or swap HTTPS for SSH.",
+      "examples": [
+        {"cmd": "git remote -v", "note": "show where origin points"},
+        {"cmd": "git remote add origin git@github.com:user/repo.git", "note": "connect a local repo to GitHub"}
+      ],
+      "keywords": ["remote url", "origin", "connect to github", "change remote", "where does it push"],
+      "see_also": ["git push", "git clone", "git fetch"]
+    },
+    {
+      "name": "git fetch",
+      "category": "git",
+      "summary": "Download remote changes without touching your working files.",
+      "detail": "The cautious half of pull. It updates your knowledge of what the remote has, so you can inspect the incoming commits with 'git log HEAD..origin/main' before deciding to merge or rebase.",
+      "examples": [
+        {"cmd": "git fetch origin", "note": "see what is new without merging"},
+        {"cmd": "git fetch --prune", "note": "also delete references to branches removed on the remote"}
+      ],
+      "keywords": ["download changes", "check remote", "fetch without merge", "see incoming commits"],
+      "see_also": ["git pull", "git log", "git remote"]
+    },
+    {
+      "name": "git stash list",
+      "category": "git",
+      "summary": "Show the changes you have stashed away.",
+      "detail": "Each entry has an index like stash@{0}, newest first, with the branch it came from. Use 'git stash show -p stash@{1}' to see what is actually in one before applying it.",
+      "examples": [
+        {"cmd": "git stash list", "note": "what is currently shelved"},
+        {"cmd": "git stash apply stash@{1}", "note": "restore a specific stash, keeping it in the list"}
+      ],
+      "keywords": ["list stashes", "what did i stash", "shelved changes"],
+      "see_also": ["git stash", "git status"]
+    },
+    {
+      "name": "git blame",
+      "category": "git",
+      "summary": "Show who last changed each line of a file, and in which commit.",
+      "detail": "Annotates every line with an author, date and commit hash. Despite the name it is mostly used to find context - which change introduced this line, and what the commit message said about why.",
+      "examples": [
+        {"cmd": "git blame src/config.js", "note": "line-by-line authorship"},
+        {"cmd": "git blame -L 40,60 src/app.js", "note": "only lines 40 to 60"}
+      ],
+      "keywords": ["who wrote this line", "who changed this", "line history", "blame", "when was this added"],
+      "see_also": ["git log", "git show", "git diff"]
+    },
+    {
+      "name": "git show",
+      "category": "git",
+      "summary": "Display a single commit in full - message plus the diff.",
+      "detail": "Give it a commit hash, a tag, or a reference like HEAD~2. It is the natural follow-up to git log when one commit looks interesting and you want to see exactly what it did.",
+      "examples": [
+        {"cmd": "git show HEAD", "note": "the most recent commit in detail"},
+        {"cmd": "git show a1b2c3d --stat", "note": "just which files a commit touched"}
+      ],
+      "keywords": ["view commit", "see what a commit changed", "commit details", "inspect commit"],
+      "see_also": ["git log", "git diff", "git blame"]
+    },
+    {
+      "name": "git tag",
+      "category": "git",
+      "summary": "Mark a specific commit with a permanent name, usually a release version.",
+      "detail": "Tags are fixed labels, unlike branches which move. '-a' creates an annotated tag with a message, which is what releases should use. Tags are not sent by a normal push - you have to push them explicitly.",
+      "examples": [
+        {"cmd": "git tag -a v1.0.0 -m 'First release'", "note": "create an annotated release tag"},
+        {"cmd": "git push origin --tags", "note": "publish your tags"}
+      ],
+      "keywords": ["version tag", "release", "mark commit", "tag version", "v1.0.0"],
+      "see_also": ["git push", "git log", "git show"]
+    },
+    {
+      "name": "git cherry-pick",
+      "category": "git",
+      "summary": "Copy one specific commit from another branch onto this one.",
+      "detail": "Applies just that commit's changes as a new commit here, leaving the rest of the branch behind. The usual case is a bug fix that needs to land on a release branch without the feature work around it.",
+      "examples": [
+        {"cmd": "git cherry-pick a1b2c3d", "note": "bring one commit over"},
+        {"cmd": "git cherry-pick a1b2c3d..e4f5g6h", "note": "a range of commits"}
+      ],
+      "keywords": ["copy commit", "apply one commit", "backport fix", "cherry pick"],
+      "see_also": ["git merge", "git rebase", "git log"]
+    },
+    {
+      "name": "git restore",
+      "category": "git",
+      "summary": "Throw away local changes to a file, or unstage it.",
+      "detail": "The modern replacement for the file half of checkout. Plain restore discards your edits and puts back the committed version - there is no undo for that. '--staged' instead removes the file from staging while keeping your edits.",
+      "examples": [
+        {"cmd": "git restore src/app.js", "note": "discard local edits to one file"},
+        {"cmd": "git restore --staged src/app.js", "note": "unstage but keep the changes"}
+      ],
+      "keywords": ["discard changes", "undo edits", "unstage", "revert file", "reset file"],
+      "see_also": ["git checkout", "git reset", "git stash"]
+    },
+    {
+      "name": "tar",
+      "category": "archive",
+      "summary": "Bundle many files into one archive, and unpack them again.",
+      "detail": "The flags are famously cryptic but only two combinations matter: 'tar -czf name.tar.gz folder/' to create a compressed archive, and 'tar -xzf name.tar.gz' to extract one. c is create, x is extract, z means gzip, f names the file and v makes it list what it is doing. Add '-C dir' to extract somewhere other than here.",
+      "when": "you need to move a whole directory as a single compressed file.",
+      "examples": [
+        {"cmd": "tar -czf backup.tar.gz project/", "note": "compress a directory"},
+        {"cmd": "tar -xzf backup.tar.gz -C /tmp/restore", "note": "extract into a specific directory"}
+      ],
+      "keywords": ["compress folder", "extract archive", "tar gz", "unzip tar", "create archive", "unpack", "bundle files"],
+      "see_also": ["gzip", "zip", "unzip"]
+    },
+    {
+      "name": "zip",
+      "category": "archive",
+      "summary": "Create a .zip archive.",
+      "detail": "The format everyone can open, including people not on Unix. '-r' is required to include a directory's contents, and '-e' prompts for a password. Unlike tar, zip compresses each file separately.",
+      "examples": [
+        {"cmd": "zip -r photos.zip photos/", "note": "zip a whole folder"},
+        {"cmd": "zip -r site.zip . -x '*.git*' 'node_modules/*'", "note": "zip everything except some paths"}
+      ],
+      "keywords": ["create zip", "compress files", "make zip archive", "zip folder"],
+      "see_also": ["unzip", "tar", "gzip"]
+    },
+    {
+      "name": "unzip",
+      "category": "archive",
+      "summary": "Extract a .zip archive.",
+      "detail": "'-l' lists the contents without extracting, which is worth doing first so you know whether the archive contains a folder or will scatter files into your current directory. '-d' chooses where to extract.",
+      "examples": [
+        {"cmd": "unzip -l release.zip", "note": "peek inside before extracting"},
+        {"cmd": "unzip release.zip -d /tmp/release", "note": "extract into a specific directory"}
+      ],
+      "keywords": ["extract zip", "open zip file", "unpack zip", "decompress"],
+      "see_also": ["zip", "tar"]
+    },
+    {
+      "name": "gzip",
+      "category": "archive",
+      "summary": "Compress a single file, replacing it with a .gz version.",
+      "detail": "It works on one file at a time and by default removes the original - which surprises people. '-k' keeps it. Because it handles only single files, it is almost always paired with tar for directories.",
+      "examples": [
+        {"cmd": "gzip -k large.log", "note": "compress but keep the original"},
+        {"cmd": "gunzip large.log.gz", "note": "decompress it again"}
+      ],
+      "keywords": ["compress file", "gzip", "make smaller", "compress log"],
+      "see_also": ["gunzip", "tar", "zcat"]
+    },
+    {
+      "name": "gunzip",
+      "category": "archive",
+      "summary": "Decompress a .gz file.",
+      "detail": "The inverse of gzip; identical to 'gzip -d'. It restores the original file and removes the .gz. Use zcat instead when you only want to read the contents without unpacking.",
+      "examples": [
+        {"cmd": "gunzip archive.sql.gz", "note": "decompress a file"},
+        {"cmd": "zcat archive.sql.gz | head", "note": "read it without decompressing to disk"}
+      ],
+      "keywords": ["decompress gz", "unzip gz", "extract gzip"],
+      "see_also": ["gzip", "zcat", "tar"]
+    },
+    {
+      "name": "zcat",
+      "category": "archive",
+      "summary": "Print the contents of a compressed file without unpacking it.",
+      "detail": "Like cat, but it decompresses on the fly. Ideal for grepping rotated log files that have already been gzipped, since you never write the uncompressed data to disk.",
+      "examples": [
+        {"cmd": "zcat access.log.2.gz | grep 500", "note": "search inside a compressed log"},
+        {"cmd": "zcat dump.sql.gz | head -50", "note": "peek at a compressed dump"}
+      ],
+      "keywords": ["read compressed file", "grep gz file", "cat gzip", "search compressed logs"],
+      "see_also": ["gunzip", "grep", "less"]
+    },
+    {
+      "name": "which",
+      "category": "lookup",
+      "summary": "Show the full path of the program that would run for a given command.",
+      "detail": "Searches your PATH in order and prints the first match. Essential when the wrong version of something runs - it tells you which copy is winning. Note that it does not see shell builtins or aliases; 'type' does.",
+      "examples": [
+        {"cmd": "which python3", "note": "find which python3 will actually run"},
+        {"cmd": "which -a node", "note": "show every node on your PATH, in order"}
+      ],
+      "keywords": ["where is command", "path of command", "which binary", "is it installed", "find executable", "wrong version running"],
+      "see_also": ["type", "whereis", "command"]
+    },
+    {
+      "name": "type",
+      "category": "lookup",
+      "summary": "Say what a name actually is - a file, a builtin, an alias or a function.",
+      "detail": "More honest than which, because it knows about the shell itself. If 'ls' is secretly an alias with colour flags, type is what reveals that. '-a' shows every definition of the name.",
+      "examples": [
+        {"cmd": "type ls", "note": "reveals an alias if there is one"},
+        {"cmd": "type -a python", "note": "every meaning of the name"}
+      ],
+      "keywords": ["what is this command", "is it an alias", "builtin or program", "command type"],
+      "see_also": ["which", "alias", "command"]
+    },
+    {
+      "name": "whereis",
+      "category": "lookup",
+      "summary": "Locate the binary, source and man page for a command.",
+      "detail": "Broader than which: it looks in the standard system directories and reports several kinds of file, including documentation. It only searches known locations, so it can miss things installed in unusual places.",
+      "examples": [
+        {"cmd": "whereis git", "note": "binary and man page locations"},
+        {"cmd": "whereis -b python3", "note": "binary only"}
+      ],
+      "keywords": ["locate program", "find binary and man page", "where installed"],
+      "see_also": ["which", "locate", "man"]
+    },
+    {
+      "name": "man",
+      "category": "lookup",
+      "summary": "Open the manual page for a command.",
+      "detail": "The official, exhaustive documentation installed with the tool. It opens in a pager, so '/' searches and 'q' quits. Man pages are reference material rather than tutorials - jump to the EXAMPLES section at the bottom first, if there is one.",
+      "examples": [
+        {"cmd": "man rsync", "note": "full documentation for a command"},
+        {"cmd": "man -k compress", "note": "search all man pages by keyword"}
+      ],
+      "keywords": ["manual", "documentation", "help for command", "man page", "how to use command", "read docs"],
+      "see_also": ["whatis", "apropos", "tldr"]
+    },
+    {
+      "name": "whatis",
+      "category": "lookup",
+      "summary": "Print the one-line description of a command from its man page.",
+      "detail": "A fast way to find out what an unfamiliar program does without opening the full manual. It reads a prebuilt index, so on macOS you may need to run 'sudo /usr/libexec/makewhatis' once for it to work.",
+      "examples": [
+        {"cmd": "whatis rsync", "note": "one-line summary"},
+        {"cmd": "whatis grep sed awk", "note": "several at once"}
+      ],
+      "keywords": ["what does this command do", "one line description", "short help", "brief description"],
+      "see_also": ["man", "apropos", "which"]
+    },
+    {
+      "name": "apropos",
+      "category": "lookup",
+      "summary": "Search every man page description by keyword.",
+      "detail": "The reverse lookup for manuals: you describe the task and it lists commands whose descriptions mention it. Identical to 'man -k'. Coverage is limited to what is installed and indexed on your machine.",
+      "examples": [
+        {"cmd": "apropos compress", "note": "every command related to compression"},
+        {"cmd": "apropos 'network interface'", "note": "search a phrase"}
+      ],
+      "keywords": ["search man pages", "find command by description", "what command does x", "keyword search docs"],
+      "see_also": ["man", "whatis"]
+    },
+    {
+      "name": "locate",
+      "category": "lookup",
+      "summary": "Find files anywhere on the system, instantly, using a prebuilt index.",
+      "detail": "Far faster than find because it queries a database instead of walking the disk - but that database is only updated periodically, so brand new files will be missing until it refreshes. On macOS the database needs enabling once with launchctl.",
+      "when": "you want speed and the file is not brand new.",
+      "examples": [
+        {"cmd": "locate nginx.conf", "note": "find a config file anywhere on disk"},
+        {"cmd": "locate -i readme | head", "note": "case-insensitive search"}
+      ],
+      "keywords": ["find file fast", "search whole system", "locate file", "where is this file"],
+      "see_also": ["find", "which", "mdfind"]
+    },
+    {
+      "name": "mdfind",
+      "category": "lookup",
+      "summary": "macOS: search using the Spotlight index, including file contents.",
+      "detail": "The command-line face of Spotlight. Because Spotlight indexes contents as well as names, this finds documents by what is inside them - something find and locate cannot do. '-onlyin' restricts the search to a directory.",
+      "examples": [
+        {"cmd": "mdfind 'quarterly report'", "note": "search file contents system-wide"},
+        {"cmd": "mdfind -name invoice.pdf -onlyin ~/Documents", "note": "search by name in one folder"}
+      ],
+      "keywords": ["spotlight search", "search file contents mac", "find document", "macos search"],
+      "see_also": ["locate", "find", "grep"]
+    },
+    {
+      "name": "brew",
+      "category": "pkg",
+      "summary": "Homebrew - the package manager for installing software on macOS.",
+      "detail": "'brew install' fetches and sets up command-line tools; 'brew install --cask' handles graphical applications. 'brew search' finds packages and 'brew list' shows what you already have. Keeping it current with 'brew update && brew upgrade' avoids a lot of odd breakage.",
+      "examples": [
+        {"cmd": "brew install jq ripgrep", "note": "install two tools at once"},
+        {"cmd": "brew update && brew upgrade", "note": "refresh the catalogue and update everything"}
+      ],
+      "keywords": ["install software mac", "package manager", "homebrew", "brew install", "update packages"],
+      "see_also": ["apt", "npm", "pip3"]
+    },
+    {
+      "name": "apt",
+      "category": "pkg",
+      "summary": "Debian and Ubuntu's package manager.",
+      "detail": "'sudo apt update' refreshes the package lists, and 'sudo apt install' fetches software. The update step is separate and easy to forget - without it you may be told a perfectly real package does not exist. 'apt search' looks things up.",
+      "examples": [
+        {"cmd": "sudo apt update && sudo apt install -y ripgrep", "note": "refresh lists, then install"},
+        {"cmd": "apt list --installed | grep python", "note": "check what is installed"}
+      ],
+      "keywords": ["install package linux", "ubuntu install", "debian package manager", "apt-get"],
+      "see_also": ["brew", "yum", "dpkg"]
+    },
+    {
+      "name": "npm",
+      "category": "pkg",
+      "summary": "Node's package manager - install JavaScript dependencies and run scripts.",
+      "detail": "'npm install' reads package.json and populates node_modules; adding a name installs and records that package. 'npm ci' is the deterministic version for CI, installing exactly what the lockfile says. 'npm run' executes the scripts defined in package.json.",
+      "examples": [
+        {"cmd": "npm install --save-dev vitest", "note": "add a development dependency"},
+        {"cmd": "npm run build", "note": "run a script from package.json"}
+      ],
+      "keywords": ["node packages", "install javascript dependency", "npm install", "run script", "package.json"],
+      "see_also": ["node", "npx", "brew"]
+    },
+    {
+      "name": "npx",
+      "category": "pkg",
+      "summary": "Run a Node package without installing it permanently.",
+      "detail": "It looks for the command in your local node_modules, and if it is not there downloads it temporarily and runs it. That makes one-off scaffolding tools trivial - no global install to clean up afterwards.",
+      "examples": [
+        {"cmd": "npx create-react-app my-app", "note": "run a scaffolding tool once"},
+        {"cmd": "npx prettier --write .", "note": "use a local dev dependency directly"}
+      ],
+      "keywords": ["run package without installing", "npx", "one off tool", "execute node binary"],
+      "see_also": ["npm", "node"]
+    },
+    {
+      "name": "pip3",
+      "category": "pkg",
+      "summary": "Install Python packages.",
+      "detail": "'pip3 install name' fetches from PyPI. Install into a virtual environment rather than system-wide - newer Pythons will actively refuse a global install for exactly that reason. 'freeze > requirements.txt' captures your current set for others to reproduce.",
+      "examples": [
+        {"cmd": "pip3 install -r requirements.txt", "note": "install a project's dependencies"},
+        {"cmd": "python3 -m venv .venv && source .venv/bin/activate", "note": "create and enter a virtual environment first"}
+      ],
+      "keywords": ["install python package", "pip", "requirements.txt", "python dependency", "virtualenv"],
+      "see_also": ["python3", "brew"]
+    },
+    {
+      "name": "python3",
+      "category": "dev",
+      "summary": "Run Python code, scripts, or an interactive interpreter.",
+      "detail": "With no arguments you get a REPL for quick experiments. '-c' runs a one-liner, and '-m' runs a module - which is how you get a throwaway web server, a JSON formatter or a virtual environment without installing anything.",
+      "examples": [
+        {"cmd": "python3 -m http.server 8000", "note": "serve the current directory over HTTP"},
+        {"cmd": "echo '{\"a\":1}' | python3 -m json.tool", "note": "pretty-print JSON with no dependencies"}
+      ],
+      "keywords": ["run python", "python script", "http server", "repl", "format json"],
+      "see_also": ["pip3", "node", "jq"]
+    },
+    {
+      "name": "node",
+      "category": "dev",
+      "summary": "Run JavaScript outside the browser.",
+      "detail": "Executes a .js file, or gives you an interactive REPL with no arguments. '-e' runs a snippet inline, which is handy for quick calculations or JSON manipulation when you already have Node installed.",
+      "examples": [
+        {"cmd": "node server.js", "note": "run a script"},
+        {"cmd": "node -e \"console.log(process.version)\"", "note": "run a one-liner"}
+      ],
+      "keywords": ["run javascript", "node script", "javascript runtime", "js repl"],
+      "see_also": ["npm", "npx", "python3"]
+    },
+    {
+      "name": "docker",
+      "category": "dev",
+      "summary": "Build and run applications in containers.",
+      "detail": "A container packages an app with everything it needs, so it runs the same anywhere. 'docker run' starts one from an image, 'docker ps' lists what is running, 'docker build' creates an image from a Dockerfile, and 'docker exec -it ... sh' gets you a shell inside a running container. Containers are disposable - state you care about needs a volume.",
+      "examples": [
+        {"cmd": "docker ps -a", "note": "list all containers, running or not"},
+        {"cmd": "docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:16", "note": "run a database in the background"}
+      ],
+      "keywords": ["containers", "docker run", "docker image", "run app in container", "dockerfile"],
+      "see_also": ["docker compose", "kubectl", "ps"]
+    },
+    {
+      "name": "make",
+      "category": "dev",
+      "summary": "Run tasks defined in a Makefile, rebuilding only what changed.",
+      "detail": "Each target lists what it depends on and the commands to build it; make compares timestamps and skips anything already up to date. Beyond compiling, it is widely used as a simple, universal task runner. Recipe lines must be indented with a real tab.",
+      "examples": [
+        {"cmd": "make", "note": "run the first (default) target"},
+        {"cmd": "make test", "note": "run a named target"}
+      ],
+      "keywords": ["build project", "makefile", "run task", "compile", "task runner"],
+      "see_also": ["gcc", "npm", "time"]
+    },
+    {
+      "name": "vim",
+      "category": "dev",
+      "summary": "A powerful modal text editor that lives in the terminal.",
+      "detail": "It starts in normal mode where keys are commands, not text. Press 'i' to insert, Escape to return, then ':w' to save and ':q' to quit - ':wq' does both and ':q!' quits discarding changes. Knowing just that much is enough to survive the times something drops you into vim unexpectedly.",
+      "examples": [
+        {"cmd": "vim config.yaml", "note": "open a file"},
+        {"cmd": "vim +42 app.js", "note": "open directly at line 42"}
+      ],
+      "keywords": ["text editor", "edit file", "vim", "how to exit vim", "terminal editor"],
+      "see_also": ["nano", "less"]
+    },
+    {
+      "name": "nano",
+      "category": "dev",
+      "summary": "A simple terminal text editor with the shortcuts shown on screen.",
+      "detail": "No modes and no mystery: type to type, Ctrl-O to save, Ctrl-X to exit. The caret symbols along the bottom mean Ctrl. It is the right choice for a quick config edit when you do not want to think about the editor at all.",
+      "examples": [
+        {"cmd": "nano ~/.zshrc", "note": "edit your shell config"},
+        {"cmd": "sudo nano /etc/hosts", "note": "edit a system file"}
+      ],
+      "keywords": ["simple editor", "edit config file", "nano", "beginner text editor"],
+      "see_also": ["vim", "echo"]
+    },
+    {
+      "name": "seq",
+      "category": "dev",
+      "summary": "Print a sequence of numbers.",
+      "detail": "Generates a range, one number per line, which makes it useful for driving loops or feeding xargs. You can set a step and pad the width with -w.",
+      "examples": [
+        {"cmd": "seq 1 5", "note": "print 1 through 5"},
+        {"cmd": "seq 1 10 | xargs -I {} curl -s api/page/{}", "note": "loop over a numeric range"}
+      ],
+      "keywords": ["number range", "generate numbers", "count", "loop over numbers"],
+      "see_also": ["{}", "xargs", "bc"]
+    },
+    {
+      "name": "bc",
+      "category": "dev",
+      "summary": "A calculator for the command line.",
+      "detail": "The shell cannot do decimal arithmetic on its own, so pipe the expression into bc. '-l' loads the maths library and enables decimals; 'scale=2' sets the number of decimal places you want in the output.",
+      "examples": [
+        {"cmd": "echo '15 * 1.08' | bc -l", "note": "decimal arithmetic"},
+        {"cmd": "echo 'scale=2; 22/7' | bc", "note": "control the decimal places"}
+      ],
+      "keywords": ["calculator", "math", "arithmetic", "calculate", "divide numbers", "floating point"],
+      "see_also": ["awk", "expr", "printf"]
+    },
+    {
+      "name": "test",
+      "category": "dev",
+      "summary": "Evaluate a condition - the machinery behind if statements in shell scripts.",
+      "detail": "Usually written as '[ ... ]'. '-f' checks a file exists, '-d' a directory, '-z' an empty string, and '-eq'/'-lt' compare integers. It says nothing; it just sets the exit code, which is what if and && act on.",
+      "examples": [
+        {"cmd": "[ -f .env ] && echo 'config found'", "note": "run something only if a file exists"},
+        {"cmd": "if [ -d node_modules ]; then echo installed; fi", "note": "the same idea inside an if"}
+      ],
+      "keywords": ["if file exists", "check condition", "shell if", "test directory exists", "compare values"],
+      "see_also": ["$?", "&&", "||"]
+    },
+    {
+      "name": "yes",
+      "category": "dev",
+      "summary": "Print a string over and over, forever.",
+      "detail": "Exists to answer interactive prompts automatically: pipe it into a command that keeps asking for confirmation. It is also a quick way to generate endless input for a test.",
+      "examples": [
+        {"cmd": "yes | rm -i *.tmp", "note": "auto-confirm every prompt"},
+        {"cmd": "yes 'hello' | head -3", "note": "repeat a string a fixed number of times"}
+      ],
+      "keywords": ["auto confirm", "answer yes", "repeat string", "skip prompts"],
+      "see_also": ["echo", "seq", "xargs"]
+    },
+    {
+      "name": "pbcopy",
+      "category": "system",
+      "summary": "macOS: copy piped input straight to the clipboard.",
+      "detail": "Anything you pipe into it can be pasted with Cmd-V. Its partner pbpaste goes the other way, printing the clipboard to stdout. On Linux the equivalents are xclip or wl-copy.",
+      "examples": [
+        {"cmd": "cat ~/.ssh/id_ed25519.pub | pbcopy", "note": "copy your public key ready to paste"},
+        {"cmd": "pbpaste > clipboard.txt", "note": "save the clipboard to a file"}
+      ],
+      "keywords": ["copy to clipboard", "clipboard", "paste", "copy output", "pbpaste"],
+      "see_also": ["echo", "cat"]
+    },
+    {
+      "name": "say",
+      "category": "system",
+      "summary": "macOS: speak text aloud.",
+      "detail": "Uses the system text-to-speech voices. Its practical use is as an audible notification at the end of a long-running command, so you can look away until it finishes.",
+      "examples": [
+        {"cmd": "make build && say 'build finished'", "note": "get told when a long job is done"},
+        {"cmd": "say -v '?' | head", "note": "list available voices"}
+      ],
+      "keywords": ["text to speech", "speak", "audio notification", "alert when done"],
+      "see_also": ["&&", "time"]
+    }
+  ]
+}
