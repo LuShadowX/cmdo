@@ -1,0 +1,45 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cmdo"
+dynamic = ["version"]
+description = "A mini Google for the terminal - explain commands, find the right one for a task, and check what is installed. Fully offline."
+readme = "README.md"
+requires-python = ">=3.8"
+license = { file = "LICENSE" }
+authors = [{ name = "LuShadowX" }]
+keywords = ["cli", "terminal", "shell", "commands", "reference", "offline", "documentation"]
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: System Administrators",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: MacOS :: MacOS X",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Documentation",
+  "Topic :: System :: Shells",
+  "Topic :: Utilities",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/LuShadowX/cmdo"
+Source = "https://github.com/LuShadowX/cmdo"
+Issues = "https://github.com/LuShadowX/cmdo/issues"
+
+[project.scripts]
+cmdo = "cmdo.cli:run"
+
+[tool.hatch.version]
+path = "src/cmdo/cli.py"
+pattern = 'VERSION = "(?P<version>[^"]+)"'
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/cmdo"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/cmdo", "README.md", "LICENSE", "pyproject.toml"]

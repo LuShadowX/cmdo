@@ -21,18 +21,23 @@ $ cmdo how "join two commands"
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/LuShadowX/cmdo/main/install.sh | bash
+pip install cmdo
 ```
 
-Installs to `/usr/local/bin` when it is writable, otherwise `~/.local/bin`. The installer
-tells you if that directory is not on your `PATH` and prints the line to fix it.
-
-To uninstall, delete the two things it created:
+Or, to keep it isolated from your other Python packages:
 
 ```bash
-rm -f /usr/local/bin/cmdo ~/.local/bin/cmdo
-rm -rf /usr/local/share/cmdo ~/.local/share/cmdo
+pipx install cmdo
 ```
+
+Straight from source, without waiting for a release:
+
+```bash
+pip install git+https://github.com/LuShadowX/cmdo.git
+```
+
+There is nothing to configure — the command database ships inside the package.
+To uninstall: `pip uninstall cmdo`.
 
 ## The three things it does
 
@@ -156,8 +161,9 @@ Colour turns itself off when output is piped, and honours `NO_COLOR`.
 
 ## How it works
 
-One Python file, one JSON file. `cmdo` is stdlib-only — `json`, `difflib`, `shutil`,
-`subprocess`, `textwrap`. Nothing to build, nothing to install.
+One Python module, one JSON file. `cmdo` is stdlib-only — `json`, `difflib`, `shutil`,
+`subprocess`, `textwrap`. It has zero package dependencies, so `pip install cmdo`
+downloads nothing but cmdo itself.
 
 `how` scores every entry against your query: an exact keyword phrase is worth 10 points,
 a token inside a keyword 4, a token in the summary 3, in the detail 1, and a `difflib`
@@ -165,13 +171,20 @@ close match 3 for typos. The total is scaled by how much of your query was match
 short precise hit beats a long noisy one. Anything under a floor score is reported as
 "no confident match" instead of a wrong answer.
 
-Adding a command means adding an object to `data/commands.json` — name, category,
-summary, detail, examples, keywords. No code changes.
+Adding a command means adding an object to `src/cmdo/data/commands.json` — name,
+category, summary, detail, examples, keywords. No code changes.
+
+```
+src/cmdo/
+├── cli.py               everything: parsing, scoring, rendering, system probing
+├── __main__.py          so `python3 -m cmdo` works too
+└── data/commands.json   the knowledge base
+```
 
 ## Requirements
 
 - macOS or Linux
-- `python3` (preinstalled on macOS and every mainstream Linux distribution)
+- Python 3.8 or newer (preinstalled on macOS and every mainstream Linux distribution)
 
 ## Licence
 

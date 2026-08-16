@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """cmdo - a mini Google for the terminal.
 
 Answers three questions, entirely offline:
@@ -50,12 +49,15 @@ def para(text, indent="  "):
 # --------------------------------------------------------------------------
 
 def db_paths():
+    """Where to look for the knowledge base, in order of preference."""
     here = os.path.dirname(os.path.realpath(__file__))
     env = os.environ.get("CMDO_DB")
     if env:
         yield env
+    # shipped inside the installed package
     yield os.path.join(here, "data", "commands.json")
-    yield os.path.join(here, "commands.json")
+    # running straight from a source checkout
+    yield os.path.join(here, "..", "..", "data", "commands.json")
     yield os.path.expanduser("~/.local/share/cmdo/commands.json")
     yield "/usr/local/share/cmdo/commands.json"
 
@@ -77,8 +79,8 @@ def die(msg, code=1):
 # live system probing
 # --------------------------------------------------------------------------
 
-def run(args, timeout=2):
-    """Run a command, return stdout or '' - never raises."""
+def capture(args, timeout=2):
+    """Run a command, return its stdout or '' - never raises."""
     try:
         out = subprocess.run(
             args, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
@@ -157,7 +159,7 @@ def man_summaries(names, workers=8):
 
 def version_of(name):
     for flag in ("--version", "-version", "-V"):
-        out = run([name, flag], timeout=2)
+        out = capture([name, flag], timeout=2)
         if out:
             first = out.splitlines()[0].strip()
             if first and len(first) < 90:
@@ -512,7 +514,8 @@ def main(argv):
     return cmd_explain(action, db)
 
 
-if __name__ == "__main__":
+def run():
+    """Console-script entry point."""
     try:
         sys.exit(main(sys.argv[1:]))
     except KeyboardInterrupt:
@@ -520,3 +523,7 @@ if __name__ == "__main__":
     except BrokenPipeError:
         os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
         sys.exit(0)
+
+
+if __name__ == "__main__":
+    run()
